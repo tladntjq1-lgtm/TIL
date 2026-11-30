@@ -85,6 +85,10 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [Brother RAG Agent 프로젝트 5일차 (지표 자동화, 캐시 키, 클라우드 배포)](projects/brother-rag-agent-03-metrics-cache-and-cloud.md)
 - [Brother RAG Agent 프로젝트 6일차 (유료 Vercel 자동 배포, 대시보드)](projects/brother-rag-agent-04-vercel-auto-deploy-and-dashboard.md)
 
+## ✍️ 블로그 글 모음
+
+- [티스토리에 올린 글 41편 (그림 포함)](blog/README.md)
+
 ## 🤖 AI와 함께 공부하기
 
 - [AI를 튜터로 활용하는 워크플로우](etc/ai-tutor-workflow.md)
