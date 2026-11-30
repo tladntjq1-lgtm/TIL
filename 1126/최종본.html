@@ -1,0 +1,143 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">3인 팀 RAG 정확도 경진대회 4일 차예요. 저는 C(서버·평가) 담당이에요.
+이날은 <strong>토큰을 줄이는 실험</strong>과 <strong>토큰을 최대로 쓰는 실험</strong>을 하루에 둘 다 했어요.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 오늘의 배경</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1126/1126-%EC%A0%90%EC%88%98-%EA%B7%9C%EC%B9%99%EA%B3%BC-%ED%86%A0%ED%81%B0-%EC%A1%B0%EC%A0%95.png" alt="오늘의 배경" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">오늘의 배경</figcaption></figure>
+
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>이날부터 점수에 <strong>토큰 효율</strong>이 들어갔어요.<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>기본 점수 = 답 70% + 근거 30%. 문항마다 2번 풀고 <strong>낮은 쪽</strong>을 써요.</li>
+<li>토큰 T = 1회차 + 2회차 합. 참가 팀 T의 중앙값 M보다 적으면 최대 <strong>+5점</strong>, 많으면 최대 <strong>−10점</strong>이에요.</li>
+</ul>
+</li>
+<li>전날 우리 팀 T가 딱 중앙값이었어요. 다른 팀이 줄이면 우리가 감점을 받는 위치였어요.</li>
+<li>Day 4 문제 유형은 <strong>추론형</strong>이었어요. 여러 쪽을 합치고, 조건을 따지고, 두 모델을 비교하는 질문이에요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 토큰 절감 실험 (오전~16시, 1~6차)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1126/1126-%ED%86%A0%ED%81%B0-%EC%A0%88%EA%B0%90-%EC%A1%B0%ED%95%A9%EB%B3%84-%EA%B2%B0%EA%B3%BC.png" alt="토큰 절감 실험 (오전~16시, 1~6차)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">토큰 절감 실험 (오전~16시, 1~6차)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">로컬 서버에서 460~560문항을 돌리며 어떤 장치가 토큰을 줄여도 점수를 지키는지 찾았어요.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">조합</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰/문항</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰 변화</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">기본 점수 변화</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기존 main</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3,153</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">지시문·발췌 정리 (PR #169)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2,721</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">−14%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">−0.08</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">+ 발췌 형식 압축 + 최소 지시문 + 상위 7개</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2,319</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">−26%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">−0.08</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>최종: 위 조합 + 결론 규칙 + 모델 균형</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>2,374</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>−25%</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>+2.34</strong></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>효과가 컸던 것</strong><ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>지시문을 1,198자에서 423자로 줄였어요.</li>
+<li>발췌를 JSON 대신 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[1] models=… | 제목</code> 같은 짧은 텍스트로 넘겼어요.</li>
+<li>가격·출시일·보증 같은 정책 질문은 LLM을 부르지 않고 바로 거부했어요.</li>
+<li>아낀 토큰은 발췌 개수(5개 → 7개)에 다시 썼어요.</li>
+</ul>
+</li>
+<li><strong>하면 안 되는 것도 확인했어요</strong><ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>답을 두 단계로 나누어 만들면 정답이 11~19개 줄었어요.</li>
+<li>발췌를 4개로 줄이거나 하위 질문을 끄면 점수가 크게 떨어졌어요.</li>
+</ul>
+</li>
+<li>최종 조합은 <strong>PR #179로 머지하고 16:42에 배포</strong>했어요. 운영 44문항에서 오류 0, 토큰 2,168~2,417/문항을 확인했어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 공식 1차 제출 #64 (19:33)</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>운영 버전 + 항목 색인을 제출했어요.</li>
+<li>결과: <strong>Answer 79.4% · Evidence 92.3% · Hit@5 100% · False Answer 0%</strong>, 토큰 97,309</li>
+<li>놓친 7문항을 단계별로 추적해 보니, <strong>6건은 검색·발췌 단계</strong>에서 이미 근거가 빠졌어요. 나머지 1건은 생성 전에 정책 질문으로 잘못 거부한 경우였어요.<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>정답 청크가 벡터 18위였는데 통합 순위에서 20위 밖으로 밀린 경우</li>
+<li>정답 쪽은 1위였는데, 같은 쪽의 다른 조각만 발췌에 들어간 경우</li>
+</ul>
+</li>
+</ul>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">"상위 5개 안에 관련 쪽이 있다(Hit@5 100%)"와 "답을 완성할 문장이 모두 전달됐다"는 다른 지표라는 걸 배웠어요.</p>
+</blockquote>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 공식 2차 제출 #70: HEAVY 모드 (21:49)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1126/1126-1%EC%B0%A8-%EA%B2%BD%EB%9F%89%EA%B3%BC-2%EC%B0%A8-HEAVY-%EB%B9%84%EA%B5%90.png" alt="공식 2차 제출 #70: HEAVY 모드 (21:49)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">공식 2차 제출 #70: HEAVY 모드 (21:49)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">토큰 감점은 <strong>최대 −10점에서 멈춰요.</strong> 그래서 "정확도를 최대로 올리면 감점을 빼고도 이길 수 있을까?"를 시험했어요.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>HEAVY 모드 (PR #184)</strong><ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>질문을 16개 하위 검색으로 나눠요.</li>
+<li>60개 발췌로 초안 5개를 따로 만들어요.</li>
+<li>초안을 하나로 합쳐 최종 답을 써요.</li>
+</ul>
+</li>
+<li><strong>결과</strong></li>
+</ul>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">제출</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">기본 점수</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰 조정</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">최종</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰 (1회차)</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">P95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1차 #64 (경량)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">82.31</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">–</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">82.31</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">97,309</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">6.5초</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>2차 #70 (HEAVY)</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>91.75</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>−10</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>81.75</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>2,477,674</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">23.3초</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>기본 점수는 그날 1등 수준이었지만, 10점이 깎여 <strong>0.56점 차이로 3위</strong>가 됐어요.</li>
+<li><strong>토큰을 많이 쓰면 정확도는 확실히 오른다</strong>는 것을 공식 점수로 확인했어요. 손해는 순전히 감점 때문이었어요.</li>
+<li>이 결과가 나중에 토큰 감점이 없는 FINAL에서 HEAVY를 다시 쓰는 근거가 됐어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 오늘 배운 것</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>토큰을 줄일 때는 "지시문"부터 줄이자.</strong> 입력의 대부분이 발췌라고 생각했는데, 지시문과 메타데이터만 줄여도 −14%가 나왔어요.</li>
+<li><strong>한 번 실행한 결과로 판단하지 말자.</strong> 같은 코드도 회차마다 ±4문항씩 흔들렸어요. "새로 생긴 오거부"라고 생각한 3문항 중 2문항은 원래 흔들리던 문항이었어요.</li>
+<li><strong>점수 규칙의 상한·하한을 읽자.</strong> 감점 −10 상한이 있었기 때문에 "정확도로 감점을 이기는" 전략을 시험할 수 있었어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 막힌 점과 해결</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>PowerShell에서 실험용 환경 변수가 서버에 전달되지 않아 실행 4회가 무효가 됐어요. 결과 파일의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">extra_env</code>가 비어 있는 걸 보고 알아냈어요. 이후 실행마다 결과에 적용된 설정을 같이 저장해 확인했어요.</li>
+<li>PR #169가 머지되며 운영 설정이 의도와 다르게 바뀌었어요. 제출 전에 설정 파일로 머지 전 동작으로 되돌렸어요.</li>
+</ul>
+</div>

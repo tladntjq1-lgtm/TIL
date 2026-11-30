@@ -1,0 +1,133 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">3인 팀 RAG 정확도 경진대회 5일 차(정규 마지막 날). 저는 C(서버·평가) 담당이에요.
+새 문서(브로슈어)가 추가됐고, 저녁 8시 마감 전까지 2번 제출했어요.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 오늘의 배경</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>새 문서 2종:</strong> 잉크젯 브로슈어 8쪽, 레이저 브로슈어 6쪽<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>대회 대상이 아닌 모델의 값이 섞여 있어요.</li>
+<li>측정 조건과 각주가 많고, 설명서와 값이 다를 수 있어요.</li>
+<li>"설명서 + 브로슈어"를 합쳐야 하는 질문이 예고됐어요.</li>
+</ul>
+</li>
+<li><strong>채점이 더 엄격해졌어요.</strong> "설명서에 없다"고 부정한 사실, 단어만 나열한 답, 모델과 결론을 잘못 이은 답은 인정하지 않아요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 브로슈어 청크 만들기 (LLM 없이)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1127/1127-%EB%B8%8C%EB%A1%9C%EC%8A%88%EC%96%B4-%EC%B2%AD%ED%81%AC-%EB%A7%8C%EB%93%A4%EA%B8%B0-%EA%B3%BC%EC%A0%95.png" alt="브로슈어 청크 만들기 (LLM 없이)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">브로슈어 청크 만들기 (LLM 없이)</figcaption></figure>
+
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>사양표는 가로 괘선으로 행, 세로 괘선으로 칸을 나눴어요. <strong>대회 대상 모델의 값만</strong> 넣었어요.</li>
+<li><strong>pdfplumber에서 만난 함정 두 가지</strong><ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>한글 글꼴의 위치가 영문보다 약 4pt 아래로 잡혀서, 한 줄이 두 줄로 갈라졌어요. → 글자 기준선으로 단어를 다시 묶었어요.</li>
+<li>레이저 표는 항목 칸과 "두 열 공통 값" 사이에 세로선이 없었어요. → 굵은 글씨가 아니고 값 영역에 글자가 있으면 값 행으로 봤어요.</li>
+</ol>
+</li>
+<li>결과: <strong>147청크</strong>를 추가해 전체 1,761청크(v55b)가 됐어요. 값 칸의 숫자가 모두 원문에 있는지 자동으로 검사했어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 무엇을 제출할까: 734문항 비교</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1127/1127-734%EB%AC%B8%ED%95%AD-%ED%9B%84%EB%B3%B4-%EB%B9%84%EA%B5%90%EC%99%80-%EC%B1%84%ED%83%9D-%EA%B8%B0%EC%A4%80.png" alt="무엇을 제출할까: 734문항 비교" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">무엇을 제출할까: 734문항 비교</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">제 PC에서 팀 문제은행 734문항을 돌려 운영 버전과 후보들을 비교했어요.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">후보</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">X2 + pad</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">범위 보충 + 발췌 확장</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2회 모두 맞은 문항 451 (운영 421). 토큰이 많아 보류</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">xh</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">다른 조합</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기준 미달</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>p9</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">발췌 7개 → 9개 + 범위 보충(pad)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>모든 세트에서 기준 통과 → 채택</strong></td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">p9는 미리 정한 기준을 모두 넘었어요.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>추론 세트 21 → 25</li>
+<li>Day 5 세트 42 → 49</li>
+<li>기출 150 109 → 111</li>
+<li>근거 없음 거부 유지</li>
+<li>토큰 +15~22%</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 공식 제출 결과</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1127/1127-%EA%B3%B5%EC%8B%9D-%EC%A0%9C%EC%B6%9C-%EA%B2%B0%EA%B3%BC-%EB%B9%84%EA%B5%90.png" alt="공식 제출 결과" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">공식 제출 결과</figcaption></figure>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">제출</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Composite</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Answer</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Evidence</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">False Answer</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">P95</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>1차 #79</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>p9 (PR #192)</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>89.02</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">87.4%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">96.2%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>0%</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">123,641</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">9.8초</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2차 #86</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">p9 + 관련 정보 링크 따라가기 (PR #194)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">86.88</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">85.1%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">96.2%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">25%</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">129,545</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">9.0초</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>1차 #79가 일일 대표로 89.02점, 7팀 중 1위</strong>였어요.</li>
+<li>2차는 링크 따라가기로 놓친 문항을 잡으려 했지만, 근거 없는 질문 하나에 답해 False Answer가 생겼어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 1위 답안도 틀린 문항 분석</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1127/1127-1%EC%9C%84-%EB%8B%B5%EC%95%88%EB%8F%84-%ED%8B%80%EB%A6%B0-%EC%84%B8-%EA%B0%80%EC%A7%80-%ED%8C%A8%ED%84%B4.png" alt="1위 답안도 틀린 문항 분석" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">1위 답안도 틀린 문항 분석</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">1차 30문항을 원문 청크로 하나씩 확인했어요. 놓친 문항에서 세 가지 공통 패턴이 보였어요.</p>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>표의 "→ 관련 정보: ○○" 링크가 가리키는 절차 쪽을 못 가져옴</strong></li>
+<li><strong>질문 모델이 그 기능의 적용 모델 목록에 없을 때</strong> "지원하지 않음"으로 답하지 않고 거부함</li>
+<li>같은 절의 <strong>메뉴 경로·탭 이름이 빠짐</strong></li>
+</ol>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">2차 제출은 1번을 노린 것이었고, 2번은 FINAL 준비 때 "기능 지원표"로 다시 시도했어요.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 서버 응답 로그 30문항 추출</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>제출 직후 Supabase의 응답 기록(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run_log</code>)에서 공식 30문항 × 2회 답을 뽑아 팀에 공유했어요.</li>
+<li>Day 3에 운영을 Vercel + Supabase로 옮기면서 <strong>응답 전체를 DB에 남기게 해 둔 덕분</strong>이에요. 공식 제출의 실제 답으로 오답을 확인할 수 있었어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 오늘 배운 것</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>채택 기준은 실행 전에 고정하자.</strong> "2회 모두 기준 ≥ 기존, 근거 없음 거부 유지, 맞던 문항 잃지 않기"를 먼저 적어 두니 결과를 보고 흔들리지 않았어요.</li>
+<li><strong>같은 PDF 도구도 문서마다 함정이 다르다.</strong> 설명서에서 잘 되던 pdfplumber가 브로슈어에서는 한글 줄을 갈랐어요.</li>
+<li><strong>API 비용도 자원이다.</strong> 734문항 × 2회 비교를 여러 번 돌리다 학원 API 키를 많이 써서, 이후에는 결정에 필요한 최소 세트만 돌리기로 했어요.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 막힌 점과 해결</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>실험 하네스가 정답 파일을 내부에서 다시 쪼개서, "265문항"으로 생각한 실행이 실제로는 734문항이었어요. 보고서를 정정했어요.</li>
+<li>중간에 멈춘 실험은 API 오류가 섞여 있어서, 오류 없는 행만 골라 비교했어요.</li>
+</ul>
+</div>
