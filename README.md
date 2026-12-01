@@ -54,6 +54,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [09. RAG 첫 실습 (tokenize와 set, score, 출력 토큰 상한과 빈 응답)](ai-ml/09-rag-first-practice-and-api-output-limits.md)
 - [10. 임베딩, 코사인 유사도, ANN, temperature=0](ai-ml/10-embedding-cosine-similarity-ann-and-temperature.md)
 - [11. 청킹과 LangChain 텍스트 분할기 (RecursiveCharacterTextSplitter, chunk_overlap, Document)](ai-ml/11-chunking-and-langchain-text-splitters.md)
+- [12. Tool Calling (요청과 실행의 분리, Allowlist, 인자 검증, Fixture vs Live, MCP 예습)](ai-ml/12-tool-calling-allowlist-and-validation.md)
 
 ## 🛠️ Backend (FastAPI)
 
