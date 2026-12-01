@@ -56,6 +56,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [11. 청킹과 LangChain 텍스트 분할기 (RecursiveCharacterTextSplitter, chunk_overlap, Document)](ai-ml/11-chunking-and-langchain-text-splitters.md)
 - [12. Tool Calling (요청과 실행의 분리, Allowlist, 인자 검증, Fixture vs Live, MCP 예습)](ai-ml/12-tool-calling-allowlist-and-validation.md)
 - [13. VectorStore와 Retriever (as_retriever, Top-k, 코사인 거리, 범위 밖 질문의 점수)](ai-ml/13-vectorstore-retriever-and-cosine-distance.md)
+- [14. MCP (Host/Client/Server, Tool/Resource/Prompt, stdio, 통신 성공 vs 도구 성공)](ai-ml/14-mcp-and-tool-connection-standard.md)
 
 ## 🛠️ Backend (FastAPI)
 
