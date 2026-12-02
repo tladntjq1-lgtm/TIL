@@ -57,6 +57,9 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [12. Tool Calling (요청과 실행의 분리, Allowlist, 인자 검증, Fixture vs Live, MCP 예습)](ai-ml/12-tool-calling-allowlist-and-validation.md)
 - [13. VectorStore와 Retriever (as_retriever, Top-k, 코사인 거리, 범위 밖 질문의 점수)](ai-ml/13-vectorstore-retriever-and-cosine-distance.md)
 - [14. MCP (Host/Client/Server, Tool/Resource/Prompt, stdio, 통신 성공 vs 도구 성공)](ai-ml/14-mcp-and-tool-connection-standard.md)
+- [15. Agent 워크플로우 (Plan → Act → Check → Report, HOLD와 NOT_RUN)](ai-ml/15-agent-plan-act-check-report.md)
+- [16. Agent의 State와 Memory (저장 ≠ 기억, 손상 파일 처리)](ai-ml/16-agent-state-and-memory.md)
+- [17. Agent 평가, 관측, 비용 (측정한 것만 말하기)](ai-ml/17-agent-evaluation-observability-cost.md)
 
 ## 🛠️ Backend (FastAPI)
 
@@ -65,6 +68,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [03. 타입 힌트와 Pydantic v2 (검증기, exclude_unset, 제네릭 응답)](backend/03-type-hints-and-pydantic-v2.md)
 - [04. response_model, N+1 문제(joinedload), 멱등성](backend/04-response-model-n-plus-1-and-idempotency.md)
 - [05. EC2 키 페어 권한(chmod 400), 스왑 메모리, 미들웨어 실행 순서](backend/05-ec2-key-pair-swap-and-middleware-order.md)
+- [06. Agent HTTP API (상태 코드 vs 업무 상태 vs 답의 사실성, 422/HOLD, Swagger)](backend/06-fastapi-http-api-status-layers.md)
 
 ## 🌐 Django
 
