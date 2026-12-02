@@ -1,0 +1,499 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오늘은 Lesson 09 실습을 마쳤다. Tool Calling이 무엇인지, 모델이 보낸 요청을 왜 그대로 실행하면 안 되는지를 직접 돌려 보며 확인했다. Lesson 10(MCP)은 예습만 했고, 실습은 다음 글에서 정리한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>AI는 도구 사용을 "요청"만 하고, 실제 "실행"과 검증의 책임은 Python 프로그램에 있다.</strong></p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">음식점으로 비유하면 AI는 주문서를 쓰는 사람, Python은 주문을 확인하는 접수 담당이자 주방, 함수 실행은 요리다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. Tool Calling이란</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1201a/1201a-%EB%8F%84%EA%B5%AC-%ED%98%B8%EC%B6%9C-%EB%8B%A4%EC%84%AF-%EB%8B%A8%EA%B3%84.png" alt="Tool Calling이란" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">Tool Calling이란</figcaption></figure>
+
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>LLM이 "계산하겠습니다"라고 말해도 실제 함수가 호출되는 것은 아니다.</li>
+<li>Tool Calling은 모델이 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"name": "add_numbers", "arguments": {"a": 12, "b": 30}}</code> 같은 <strong>구조화된 요청</strong>을 만들게 하는 방법이다.</li>
+<li><strong>요청한 것 ≠ 실행한 것.</strong></li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">"12와 30을 더해 주세요"라는 요청이 처리되는 과정은 다섯 단계로 나뉜다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">누가 처리하나</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">동작 예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">① 사용자 요청</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사용자</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">12와 30을 더해 주세요</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">② 도구 요청 생성</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모델(Live) 또는 규칙(Fixture)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">add_numbers</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":12,"b":30}</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">③ 실행 허용 여부 판단</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Python</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Allowlist, 인자 타입, 허용 범위 검증</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">④ 실제 함수 실행</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Python</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">add_numbers(12, 30)</code> → <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"sum":42}</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">⑤ 결과 전달, 답변</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Live에서는 결과를 모델에 다시 전달</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">"계산 결과는 42입니다."</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">②만 주체가 둘로 갈린다. ③④는 Fixture든 Live든 항상 Python이 맡는다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">기본 구성 요소도 함께 정리했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">구성</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">역할</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Tool Definition</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">어떤 함수를 쓸 수 있는지 설명</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">add_numbers</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Parameters</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">인자의 이름과 타입 정의</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">a: integer, b: integer</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Tool Request</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모델이 보내는 실행 요청</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":12,"b":30}</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Dispatcher</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">요청을 검증하고 해당 함수로 전달</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Tool Result</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제 함수가 반환한 값</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"sum":42}</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Final Answer</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">도구 결과를 반영한 설명</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">"계산 결과는 42입니다."</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. Parameter vs Argument</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>Parameter(매개변수)</strong>: 함수가 받을 수 있다고 정해 둔 자리 (정의할 때)</li>
+<li><strong>Argument(인자)</strong>: 그 자리에 실제로 넣는 값 (호출할 때)</li>
+</ul>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python">def add_numbers(a, b):     # a, b = parameter
+    return a + b
+
+add_numbers(12, 30)        # 12, 30 = argument
+</code></pre>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">모델이 보내는 값(인자)이 위험이 생기는 지점이라 검증 대상이 된다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 안전장치: Allowlist와 인자 검증</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1201a/1201a-%EC%9D%B8%EC%9E%90-%EA%B2%80%EC%A6%9D-%ED%97%88%EC%9A%A9%EA%B3%BC-%EA%B1%B0%EB%B6%80.png" alt="안전장치: Allowlist와 인자 검증" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">안전장치: Allowlist와 인자 검증</figcaption></figure>
+
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>Allowlist</strong>: 미리 허용한 도구 이름만 실행한다 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">add_numbers</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">find_notice</code>).</li>
+<li><strong>인자 검증</strong>: JSON 문법이 맞아도 타입, 필수 키, 추가 키, 범위를 따로 확인한다. <strong>파싱 성공 ≠ 실행 허용.</strong></li>
+</ul>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">입력</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":12,"b":30}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">허용</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정수 2개</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":true,"b":30}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">거부</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Boolean은 정수로 보지 않음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":1.5,"b":30}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">거부</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실수는 정수가 아님</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":100001,"b":0}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">거부</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">절댓값 100000 초과</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"a":12,"b":30,"cmd":"x"}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">거부</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">등록되지 않은 추가 키</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">모델이 보낸 JSON은 항상 <strong>외부 입력</strong>으로 취급한다.</p>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">true</code>가 정수로 통과하지 않는 이유는 따로 확인해 둘 만하다. 파이썬에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">bool</code>은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">int</code>의 하위 타입이라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">isinstance(True, int)</code>가 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">True</code>다. 그래서 타입 검사에서 bool을 따로 걸러야 한다.</p>
+</blockquote>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. Fixture vs Live</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1201a/1201a-Fixture%EC%99%80-Live-%EB%B9%84%EA%B5%90.png" alt="Fixture vs Live" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">Fixture vs Live</figcaption></figure>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">항목</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Fixture (필수)</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Live (선택)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">도구 선택</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사람이 만든 문자열 규칙</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제 AI 모델</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">외부 API</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">호출 안 함 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">api_calls=0</code>)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">호출함</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">API Key / 비용</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">불필요</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">필요, 비용 가능</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">도구 실행</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">로컬 허용 함수</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">로컬 허용 함수</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>요청을 만드는 쪽만 다르고, 검증과 실행(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate_arguments()</code> → <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code>)은 같은 Python 코드를 거친다.</li>
+<li>Fixture의 42는 맞는 계산 결과지만 <strong>"AI가 도구를 고른 결과"는 아니다.</strong></li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">코드에 나오는 이름은 다음과 같이 정리했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이름</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">TOOLS</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모델에게 보여 주는 도구 설명</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ALLOWLIST</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행 허용 목록</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ToolRequest</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">도구 요청 데이터</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate_arguments()</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행 전 검증</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검증 통과한 함수만 실행</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">MAX_STEPS</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Live 요청 단계 상한 (2)</td>
+</tr>
+</tbody>
+</table>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">보충: Command 패턴, Callback과 비교</h3>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>Command 패턴</strong>은 "무엇을 할지"를 데이터(객체)로 포장해 넘기는 방식이라 Tool Calling 요청과 비슷하다. 다만 전통적인 Command 객체에는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">execute()</code> 같은 실행 메서드가 들어 있다. LLM이 보내는 것은 <strong>글자(문자열 + JSON)뿐</strong>이라 실행 코드가 없다.</li>
+<li><strong>Callback</strong>은 함수 참조를 넘겨 상대가 직접 호출하게 하는 방식이다. LLM은 Python 함수를 받지도, 호출하지도 못한다.</li>
+<li>그래서 실행할지 말지의 결정권은 항상 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code>를 가진 Python에 있다. 패턴 용어는 암기할 필요 없는 보충이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 실습 기록</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">환경은 Windows 11, VS Code PowerShell, Python 3.12, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.venv</code> 활성화다. 튜터가 준 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tool_calling.py</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_tool_calling.py</code>를 복사해서 실습했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">입력</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">확인한 개념</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">03</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">--list-tools</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">허용 도구는 2개뿐</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">04</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"12 + 30"</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">요청 → 검증 → 실행, sum=42, api_calls=0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">05</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"-2 + 4"</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">음수도 정수라 통과, sum=2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">06</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"공지 검색: 과제 제출"</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">found=true, source/section/text 출력</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">07</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"공지 검색: 우주선 연료"</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">found=false, 원문 없음 (지어내지 않음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">08</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"날씨 알려줘"</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NO_TOOL]</code>, 요청 자체가 안 만들어짐</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">10</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">delete_file</code> 요청</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ValueError: 허용되지 않은 도구입니다.</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">11</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">true</code> / <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">1.5</code> / <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">cmd</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3개 모두 거부</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">13</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">--mode live</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[TOOL_EXECUTED]</code> + <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"sum": 42}</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">step=2; status=completed</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">14</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Lesson 09 전용 테스트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Ran 21 tests ... OK</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">14</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">전체 회귀 테스트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">99개 중 1건 FAIL (4강 테스트)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Lesson 09와 무관</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">선택 E</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색어 정규화 요청</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">출력 2줄 일치</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+</tbody>
+</table>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">비교해 볼 출력</h3>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">먼저 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">found: true</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">found: false</code>다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">과제 제출</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">우주선 연료</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">found</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">true</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">false</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">section</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">과제 제출</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">text</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">원문</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">다음은 Fixture와 Live의 출력 차이다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Fixture</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Live</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">요청 만든 주체</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사람이 만든 규칙</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제 AI 모델</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">출력 로그</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[TOOL_REQUEST]</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[TOOL_EXECUTED]</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">⑤ 최종 답변</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">있음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">api_calls=0</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">표시됨</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음 (실제 API 호출)</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">선택 실습 E에서는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">normalize_query()</code> 전후를 비교했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">전</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">후</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1번</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">인쇄 <strong>방식</strong>은 무엇인가요?</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">인쇄 <strong>프린터 유형</strong>은 무엇인가요?</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2번</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>유선 랜</strong> 오류가 발생했어요</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>LAN</strong> 오류가 발생했어요</td>
+</tr>
+</tbody>
+</table>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">확인하지 못한 것</h3>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>Live 실행 직후 종료 코드(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">$LASTEXITCODE</code>)는 확인하지 않았다.</li>
+<li>전체 회귀 테스트 실패 1건의 원인은 모른다. 실습 때 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">document_qa.py</code>가 수정(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">M</code>) 상태였던 점이 의심되지만 확인 전이다. 숨기지 않고 기록해 두고 튜터에게 공유할 예정이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>07과 08의 차이</strong>: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">found: false</code>는 도구가 실행됐고 결과가 없는 것이다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NO_TOOL]</code>은 요청 자체가 없는 것이다.</li>
+<li><strong>STEP 07, 08, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">delete_file</code>은 부정 테스트다.</strong> 실패해야 할 때 제대로 실패하는지 확인한다.</li>
+<li><strong>붙여넣기로 들여쓰기가 깨지면 연쇄 오류</strong>(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">IndentationError</code>)가 난다. 코드 오류가 아니다. 긴 코드는 터미널에 붙이지 말고 편집기에서 파일로 저장해 실행한다.</li>
+<li><strong>PowerShell 한글 깨짐(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">???</code>)은 인코딩 문제</strong>이고 거부 결과와는 무관하다. 다만 선택 실습 E처럼 한글 글자로 분기하는 코드는 조용히 틀린 결과가 나올 수 있다.</li>
+<li><strong>출력이 나옴 ≠ 검증됨.</strong> 선택 E 출력이 나와도 정답률은 모른다.</li>
+<li><strong>도구 결과가 정확해도</strong> 모델의 최종 요약은 틀릴 수 있다. 로그(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[TOOL_EXECUTED]</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[TOOL_RESULT]</code>)로 실제 실행 여부를 확인한다.</li>
+<li>전체 테스트의 실패는 숨기지 않고 따로 기록한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 튜터 블로그 글과 연결해 본 RAG 실험 (성공과 일반화)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1201a/1201a-%EC%95%88%EC%A0%84%EC%9E%A5%EC%B9%98%EC%99%80-RAG-Agent-%EC%97%B0%EA%B2%B0.png" alt="튜터 블로그 글과 연결해 본 RAG 실험 (성공과 일반화)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">튜터 블로그 글과 연결해 본 RAG 실험 (성공과 일반화)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이 절은 직접 실험한 내용이 아니다. 튜터 블로그의 RAG Knowledge Agent 글을 읽고 오늘 실습과 연결해 본 내용이다. 아래 점수는 그 글에서 가져온 값이다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">실험</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">점수</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해석</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">MULTI 단독 (Sandbox 3회 평균)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">80.90</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">개선 확인 안 됨</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Baseline R3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">82.03</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기준선</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">R90.1, 이미 분석에 쓴 DEV10 × 6회</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">92.70</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기준선 +10.67</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">별도 32문항 셋 (채점 오류 3건 보정 후)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BASE 0.797 = R90.1 0.797</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">차이 없음</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>92.70점은 이미 분석에 쓴 문제에서 나온 점수라 실력 향상의 증거가 약하다.</li>
+<li>개발 데이터에서만 좋아지는 현상이 <strong>과적합</strong>이고, 처음 보는 데이터에서도 좋아지는 것이 <strong>일반화</strong>다. 결론은 운영 채택 HOLD였다.</li>
+<li>BM25, Vector, Hybrid는 검색 도구 <strong>내부</strong>의 전략이다. Agent를 도입해도 검색 정확도가 자동으로 오르지 않는다. 검색은 Hit@K, MRR로, 최종 답변은 정확도와 출처 충실도로 따로 평가한다.</li>
+<li>검색을 여러 번 하면 시간과 비용이 늘어 호출 횟수 상한이 필요하다. Live의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">MAX_STEPS=2</code>와 같은 맥락이다.</li>
+</ul>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">안전장치와 실습의 연결</h3>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">글의 항목</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">실습 연결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">제품 코드가 허용 목록 안인지 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ALLOWLIST</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">타입, 범위 검증</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate_arguments()</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모델이 요청해도 임의 함수 실행 안 함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">delete_file</code> 거부</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">근거 없으면 지어내지 않고 HOLD</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">found: false</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">문서 안의 지시문을 명령으로 실행 안 함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">프롬프트 인젝션 대비 (아직 실습 없음)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">읽기 전용 도구만</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">두 도구 모두 읽기 전용</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 다음 글 예고: Lesson 10(MCP) 예습</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">MCP는 AI 모델이 아니라, AI 앱이 도구, 자료, 프롬프트에 표준 방식으로 연결하게 해 주는 규격이다. Tool Calling이 어떤 도구를 어떤 인자로 쓸지 결정한다면, MCP는 그 도구와 연결하는 표준 규격이라서 Tool Calling을 대체하지 않고 연결 계층을 더한다. 자세한 실습은 다음 글(Lesson 10)에서 이어진다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">9. 오늘 복습</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>AI는 요청만 한다. 실행할지 말지는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code>를 가진 Python이 정한다.</li>
+<li>JSON 파싱에 성공해도 실행이 허용된 것은 아니다. Allowlist와 인자 검증을 거친다.</li>
+<li>Fixture와 Live는 요청을 만드는 쪽만 다르다. 검증과 실행은 같은 Python 코드다.</li>
+<li>출력이 나왔다고 검증된 것은 아니다. 로그로 실제 실행 여부를 확인하고, 실패한 테스트는 숨기지 않고 기록한다.</li>
+</ol>
+</div>

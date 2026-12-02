@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.01] Lesson 09 - Tool Calling: 요청은 AI가, 실행과 검증은 Python이",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1201a-도구-호출-다섯-단계.png",
+      "heading": "1. Tool Calling이란"
+    },
+    {
+      "file": "1201a-인자-검증-허용과-거부.png",
+      "heading": "3. 안전장치: Allowlist와 인자 검증"
+    },
+    {
+      "file": "1201a-Fixture와-Live-비교.png",
+      "heading": "4. Fixture vs Live"
+    },
+    {
+      "file": "1201a-안전장치와-RAG-Agent-연결.png",
+      "heading": "7. 튜터 블로그 글과 연결해 본 RAG 실험 (성공과 일반화)"
+    }
+  ]
+}

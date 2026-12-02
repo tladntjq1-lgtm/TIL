@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.01] Lesson 10 - MCP: 도구와 연결하는 표준 규격",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1201b-MCP-Host-Client-Server-구조.png",
+      "heading": "1. Host / Client / Server: LLM은 서버에 직접 접속하지 않는다"
+    },
+    {
+      "file": "1201b-Tool-Resource-Prompt-비교.png",
+      "heading": "2. Tool / Resource / Prompt: 서버가 내주는 세 가지"
+    },
+    {
+      "file": "1201b-Fixture와-MCP-Client-실행-경로.png",
+      "heading": "4. Fixture와 실제 MCP Client: 같은 42, 다른 경로"
+    },
+    {
+      "file": "1201b-STEP-16-오류-해결-순서.png",
+      "heading": "7. STEP 16 트러블슈팅: LLM과 MCP 연동"
+    }
+  ]
+}
