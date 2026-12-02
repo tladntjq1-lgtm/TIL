@@ -1,0 +1,246 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">어제 글에서는 Lesson 09(Tool Calling)와 Lesson 10(MCP)을 다뤘다. 모델이 도구 사용을 "요청"하면 Python이 검증하고 실행한다는 내용이었다. 오늘 Lesson 11은 그 도구들을 한 줄로 이어서 쓰는 방법이다. 9강에서 만든 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code>를 그대로 재사용해, 여러 단계를 계획하고 실행하고 검증하고 보고하는 흐름을 직접 돌려 봤다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이번 실습의 원칙은 하나다. 터미널 출력으로 직접 확인한 항목만 PASS로 적는다. 못 본 것은 "미확인", 하지 않은 것은 "NOT_RUN"으로 적는다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>계획이 있다 ≠ 실행됐다.</strong> Plan → Act → Check → Report 순서로 가고, 검증이 실패하면 HOLD로 멈추고 뒤 단계는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NOT_RUN]</code>으로 남긴다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. Plan, Act, Check, Report 네 단계</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1202a/1202a-Plan-Act-Check-Report-%EB%84%A4-%EB%8B%A8%EA%B3%84.png" alt="Plan, Act, Check, Report 네 단계" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">Plan, Act, Check, Report 네 단계</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">Agent 워크플로우는 네 단계로 나눈다. 이번 실습에서는 "공지를 조회한 뒤 계산한다"는 두 단계짜리 계획으로 돌려 봤다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">질문</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이번 실습</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Plan</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무엇을 어떤 순서로?</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공지 조회 → 계산</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Act</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">어떤 허용된 도구를?</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">find_notice</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">add_numbers</code> (9강 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dispatch()</code> 재사용)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Check</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제로 성공했나?</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">출처와 기한 문구, 계산 결과</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Report</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무엇이 확인됐나?</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code> 또는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>Plan에서는 도구를 실행하지 않는다. 계획만 보여 준다.</li>
+<li>Act는 9강의 허용 목록 안에 있는 도구만 부른다.</li>
+<li>Check는 "실행했다"가 아니라 "성공했다"를 따로 확인하는 단계다.</li>
+<li>Report는 확인된 것과 확인되지 않은 것을 나눠서 알려 준다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 상태값 다섯 개와 "근거가 있다 ≠ 기한이 확인됐다"</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1202a/1202a-%EC%83%81%ED%83%9C%EA%B0%92-%EB%8B%A4%EC%84%AF-%EA%B0%9C%EC%9D%98-%EC%9D%98%EB%AF%B8.png" alt="상태값 다섯 개와 &quot;근거가 있다 ≠ 기한이 확인됐다&quot;" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">상태값 다섯 개와 &quot;근거가 있다 ≠ 기한이 확인됐다&quot;</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">보고에 쓰는 상태값은 다섯 개다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">상태</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PLAN_ONLY</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">계획만 표시, 도구 실행 없음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PASS</code> / <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">FAIL</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">해당 단계의 검증 결과</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모든 계획 단계가 검증 통과</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실패나 근거 부족으로 중단</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">NOT_RUN</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행하지 않음</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">몇 가지 규칙도 함께 정리했다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>검색 결과가 있어도 "과제 제출 기한" 뒤에 요일과 시각 패턴이 없으면 FAIL이다. <strong>근거가 있다 ≠ 기한이 확인됐다.</strong></li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">MAX_STEPS=3</code>으로 단계 수 상한을 둔다.</li>
+<li>Fixture의 계획은 사람이 정한 규칙이다. 모델이 제안한 계획은 자동으로 실행하지 않는다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run --mode live</code>는 차단된다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>는 이번에 정의한 기준을 만족했다는 뜻이지 운영 정확성의 보증이 아니다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 실습 결과</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1202a/1202a-%EC%8B%9C%EB%82%98%EB%A6%AC%EC%98%A4%EB%B3%84-%EA%B2%B0%EA%B3%BC-%EB%B9%84%EA%B5%90.png" alt="실습 결과" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">실습 결과</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">준비 파일은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">agent_workflow.py</code>(신규), <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_agent_workflow.py</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_live_response.py</code>(신규)이다. 그리고 <strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_main.py</code>는 구버전이라 교체</strong>해야 했다. 이 부분은 4절에서 따로 정리한다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">항목</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">출력으로 확인한 내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">plan --scenario combined</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">steps=2</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">check=deadline</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[PLAN_ONLY]</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">model_api_calls=0</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">plan --scenario math</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">steps=1</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[PLAN_ONLY]</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run --scenario combined</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">found=True; source=lesson04_notice.md</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">sum=42</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED; completed=2/2</code>, 종료 코드 0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run --scenario math --a -5 --b 7</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">sum=2</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">completed=1/1</code>, 종료 코드 0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run --scenario missing</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1단계 FAIL, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NOT_RUN] step=2</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD; completed=1/2</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[RESULT] sum=</code> 줄 없음, 종료 코드 2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">run --mode live</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">설정 오류: Live 모드는 계획 제안만 허용...</code>, 종료 코드 2 (모델 호출 전 차단, 비용 없음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Lesson 11 전용 테스트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Ran 20 tests</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OK</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공통 Live 응답 테스트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code> 교체 후 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Ran 6 tests</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OK</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">전체 회귀</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">139개 실행, FAIL 1 + ERROR 1 (5절)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">부분</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">선택 C (Live 계획 제안)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행하지 않음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">NOT_RUN</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">시나리오별로 눈여겨볼 점은 다음과 같다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">combined</code>는 2단계가 모두 통과해 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED; completed=2/2</code>가 나오고 종료 코드는 0이다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">missing</code>은 1단계 검증이 FAIL이라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>로 멈춘다. 2단계는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NOT_RUN] step=2</code>로 남고, 계산 결과인 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[RESULT] sum=</code> 줄도 나오지 않는다. 종료 코드는 2다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">live</code>는 모델을 부르기 전에 막힌다. 그래서 비용이 들지 않는다.</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">completed=1/2</code>의 1은 실패한 검색을 포함해 실행 기록에 남은 단계 수다. 통과한 단계는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">status=PASS</code>로 센다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 트러블슈팅: 공통 파일을 바꾸면 그 테스트도 맞춰야 한다</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1202a/1202a-%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85-4%EB%8B%A8%EA%B3%84.png" alt="트러블슈팅: 공통 파일을 바꾸면 그 테스트도 맞춰야 한다" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">트러블슈팅: 공통 파일을 바꾸면 그 테스트도 맞춰야 한다</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_live_response</code>를 돌리면서 오류를 네 번에 걸쳐 풀었다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">순서</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">증상</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">원인</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_live_response</code>: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ImportError: cannot import name '_openai_output_limit' from 'main'</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">로컬 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>가 구버전</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">튜터 저장소의 최신 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>로 교체 (백업 후)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Downloads</code> 경로에 파일 없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">다운로드 위치가 달랐음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">VS Code에서 직접 복사해 붙여넣기</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main</code>: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ImportError: cannot import name 'parse_max_output_tokens' from 'main'</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>로컬 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_main.py</code>가 구버전</strong> (새 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>에는 그 함수가 없음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">최신 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main.py</code>로 교체</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">교체 후 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_live_response</code> 6개 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OK</code>, 전체 회귀 에러 목록에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main</code>이 사라짐</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">해결 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main</code>의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ok</code> 줄을 직접 본 것은 아님)</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>1번은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>가 구버전이라 생긴 오류이고, 3번은 새 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>로 바꾼 뒤 이번에는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_main.py</code>가 구버전이라 생긴 오류다. 공통 파일을 바꾸면 그 파일의 테스트도 같이 맞춰야 한다.</li>
+<li>교체 확인은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">py_compile</code> 종료 코드 0과, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Select-String</code>으로 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">_openai_output_limit</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">1024</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OPENAI_DEBUG</code>가 들어 있는지 줄 번호로 봤다.</li>
+<li>4번에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main</code>이 에러 목록에서 사라진 것은 확인했지만, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main</code>의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ok</code> 줄을 직접 본 것은 아니다. 그래서 완전히 확인했다고 적지 않았다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 미해결 항목 (전체 회귀 139개)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">전체 회귀 139개 중 두 건은 해결하지 못했다. 숨기지 않고 그대로 남긴다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">구분</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">테스트</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">원인</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">FAIL</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4강 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_question_board_phrase_retrieves_section</code>: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">'과제 제출' != '질문 응대'</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">9강부터 반복. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">document_qa.py</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">data/lesson04_notice.md</code>가 수정(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">M</code>) 상태라 튜터 버전과 다를 가능성. <strong>원인 미확인</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">ERROR</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">10강 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_mcp_lesson10_stdio</code>: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ImportError: DLL load failed while importing win32api: 애플리케이션 제어 정책에서 이 파일을 차단했습니다.</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PC의 앱 제어 정책(환경 문제). 수동 MCP 통신은 PASS였다</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>4강 FAIL은 9강 글에서도 적었던 그 실패다. 수정 상태가 의심되지만 아직 원인을 확인하지 못했다. 확인 방법은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git diff .\document_qa.py</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git diff .\data\lesson04_notice.md</code>다.</li>
+<li>10강 ERROR는 코드 문제가 아니라 PC의 앱 제어 정책이 DLL을 막은 환경 문제로 본다. 수동 MCP 통신은 PASS였다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">python.exe</code> 없이 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.py</code>를 실행</strong>하면 PowerShell이 프로그램 이름으로 찾다가 실패한다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">python.exe .\파일.py</code>로 실행한다.</li>
+<li><strong>공통 파일(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>)을 바꾸면 그 테스트(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_main.py</code>)도 같이 맞춘다.</strong></li>
+<li><strong>종료 코드는 상황을 구분한다.</strong> 검증 실패로 HOLD면 2, 정상 완료면 0이다.</li>
+<li><strong>출력이 잘려 있으면 PASS로 적을 수 없다.</strong> <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Ran N tests</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OK</code>가 보이는 줄을 확인한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 오늘 복습</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>계획이 있다고 실행된 것이 아니다. Plan → Act → Check → Report로 가고, 검증이 실패하면 HOLD로 멈춰 뒤 단계는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[NOT_RUN]</code>으로 남긴다.</li>
+<li>근거가 있다고 기한이 확인된 것이 아니다. 요일과 시각 패턴까지 확인해야 PASS다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>는 이번에 정의한 기준을 만족했다는 뜻일 뿐, 운영 정확성의 보증이 아니다.</li>
+<li>공통 파일을 바꾸면 그 테스트도 맞춘다. 직접 본 줄만 PASS로 적고, 해결하지 못한 실패(4강 FAIL, 10강 stdio ERROR)는 숨기지 않고 기록한다.</li>
+</ol>
+</div>

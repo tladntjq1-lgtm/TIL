@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.02] Lesson 11 - Agent 워크플로우: 계획이 있다고 실행된 것은 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1202a-Plan-Act-Check-Report-네-단계.png",
+      "heading": "1. Plan, Act, Check, Report 네 단계"
+    },
+    {
+      "file": "1202a-상태값-다섯-개의-의미.png",
+      "heading": "2. 상태값 다섯 개와 \"근거가 있다 ≠ 기한이 확인됐다\""
+    },
+    {
+      "file": "1202a-시나리오별-결과-비교.png",
+      "heading": "3. 실습 결과"
+    },
+    {
+      "file": "1202a-트러블슈팅-4단계.png",
+      "heading": "4. 트러블슈팅: 공통 파일을 바꾸면 그 테스트도 맞춰야 한다"
+    }
+  ]
+}

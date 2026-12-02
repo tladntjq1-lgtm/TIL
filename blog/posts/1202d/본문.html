@@ -1,0 +1,289 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">앞 글(Lesson 13)에서는 Agent의 평가, 관측, 비용을 다뤘다. 오늘 Lesson 14에서는 그 Agent를 HTTP API로 감싸는 FastAPI 서버를 직접 만들어 보고, Swagger로 요청을 보내며 응답을 확인했다. 다만 실습을 끝까지 마치지는 못했다. 어디까지 확인했고 무엇을 확인하지 못했는지도 이 글에 그대로 남긴다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>HTTP 200 ≠ 올바른 답.</strong> HTTP 상태 코드, 업무 상태(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>/<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>), 답의 사실성은 서로 다른 층이다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 세 가지 층</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1202d-응답을-볼-때-세-가지-층.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">API 응답을 볼 때 "성공했다"는 말이 서로 다른 세 가지를 가리킬 수 있다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">층</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">값</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">HTTP 상태 코드</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">200 / 405 / 422 / 503</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">요청이 어떻게 처리됐나</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">업무 상태</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code> / <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">준비된 답이 있었나</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">답의 사실성</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">(측정 안 함)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Fixture라 검증 대상이 아님</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>첫 번째 층은 요청이 어떻게 처리됐는지, 두 번째 층은 준비된 답이 있었는지를 말한다.</li>
+<li>세 번째 층인 답의 사실성은 이번 실습에서 아예 측정하지 않았다. 이번 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">/ask</code>는 Fixture라서 검증할 대상이 없다.</li>
+<li>그래서 200이 나와도, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>가 나와도 "답이 맞다"는 결론은 나오지 않는다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">/health</code>가 200이라고 LLM이나 DB가 정상이라는 뜻도 아니다. 외부 의존성을 검사하지 않기 때문이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 요청별로 어떤 응답이 나오나</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1202d-요청별-응답과-확인-여부.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">요청</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">HTTP</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">응답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{"question":"12와 30의 합은?"}</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">200</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer:"42"</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">source:"fixture:lesson14"</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사전에 없는 질문</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">200</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer:null</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">source:null</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공백 질문, 질문 누락</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">422</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Pydantic 검증 오류 (처리 함수에 도달하기 전)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /ask</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">405</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이 경로는 POST만 정의됨</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">처리 함수 예외 (테스트에서만 주입)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">503</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">내부 예외 문자열은 노출하지 않음</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>200 + HOLD는 오류가 아니다.</strong> 요청은 정상 처리됐고 준비된 답이 없을 뿐이다.</li>
+<li><strong>422는 서버 장애가 아니다.</strong> 입력이 계약에 맞지 않은 것이다.</li>
+<li>이 표 중 직접 화면으로 확인한 것은 정상 200, HOLD 200, 공백 질문 422뿐이다. 질문 누락 422, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /ask</code>의 405, 테스트에서 주입하는 503은 확인하지 못했다(7절).</li>
+<li>503은 이 수업의 단순화다. 실제 서비스는 500과 503을 구분해야 한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. answer "42"는 계산이 아니다</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">정상 응답의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer: "42"</code>를 보면 서버가 12와 30을 더한 것처럼 보이지만 그렇지 않다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer="42"</code>는 계산이나 검색 결과가 아니라, 정확히 같은 질문 문자열에 <strong>미리 적어 둔 답</strong>이다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">source="fixture:lesson14"</code>도 실제 문서 근거가 아니다.</li>
+<li>RAG도 LLM도 호출하지 않는다.</li>
+<li>이번 강의의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">/ask</code>는 Fixture다. 실제 LLM이나 RAG를 연결하면 두 번째 층(업무 상태)과 세 번째 층(사실성)을 따로 확인할 방법이 필요하다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. Pydantic은 형식을 검사한다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1202d-Pydantic-형식-검사.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질문에서 배운 내용이다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>클래스에 타입과 제약을 선언하면 입력을 자동으로 검사하고 변환하는 라이브러리다. 9강의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate_arguments()</code>를 선언형으로 만든 버전이라고 볼 수 있다.</li>
+<li>기본은 값을 변환해서 받는 lax 모드라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"12"</code>를 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">12</code>로 받을 수 있다. 9강처럼 엄격하게 하려면 strict 설정이 필요하다.</li>
+<li>검사하는 것은 <strong>형식</strong>이지 사실 여부가 아니다.</li>
+<li>FastAPI와 MCP SDK(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">pip show mcp</code>의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Requires</code>)가 내부에서 쓴다.</li>
+<li>이번 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">AskRequest</code>가 요청을, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">AskResponse</code>가 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">status</code>별 응답 계약(HOLD면 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">source</code> 모두 null)을 검사한다.</li>
+<li>글자 수 제한(200자)은 공백을 <strong>자르기 전</strong> 원본에 적용된다.</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">공백만 보낸 질문이 걸러지는 과정은 다음과 같다. 422의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">msg</code>에 붙는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"Value error, "</code>는 Pydantic이 앞에 붙이는 말머리다. 공백 한 칸은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">min_length=1</code>을 통과하지만 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">strip()</code> 뒤 비어서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">reject_blank</code>에서 걸렸다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 준비와 실습 결과</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">직접 작성하는 강의였다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">agent_api.py</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tests/test_agent_api.py</code>(18개)를 만든다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">패키지</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">버전</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">fastapi</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.165.0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>이번에 새로 설치</strong> (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">pip check</code>: No broken requirements found)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pydantic</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2.14.3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">10강에서 이미 설치됨 (v2 조건 충족)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">uvicorn</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.54.0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미 설치됨</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">httpx</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.28.1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미 설치됨</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">가상환경이 켜져 있는데 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fastapi</code>가 없다고 나온 것은 가상환경 문제가 아니라 이 환경에 설치한 적이 없어서였다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">STEP</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">출력으로 확인한 내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">01~03 위치, 패키지, 신규 파일 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">agent_api.py</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_agent_api.py</code>는 False(신규), <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main.py</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">agent_workflow.py</code>는 True</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">04 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">agent_api.py</code> 작성</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Test-Path</code> True</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">05 문법, import</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">종료 코드 0, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">My AI Assistant - Lesson 14</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">06 Uvicorn 서버</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Application startup complete.</code>, 요청 로그 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"GET /health HTTP/1.1" 200 OK</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">08 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /health</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PowerShell(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">status ok / mode fixture</code>)과 Swagger(Code 200) 모두 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">07 Swagger <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">/docs</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">브라우저에서 열림 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /health</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">POST /ask</code>)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">09 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">POST /ask</code> 정상</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Swagger: Code 200, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">COMPLETED</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"42"</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fixture:lesson14</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fixture</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">10 HOLD</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Swagger: Code 200, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer: null</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">source: null</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">11 공백 질문</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Swagger: Code 422, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">type: value_error</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">loc: [body, question]</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">msg: Value error, 질문을 입력해야 합니다.</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">11 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{}</code> (질문 누락)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">확인하지 못함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">12 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /ask</code> 405</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">확인하지 못함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">13 503</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">테스트 전용이라 테스트 실행 후 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">14~15 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_agent_api.py</code> 18개</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">아직 파일 생성과 실행 전</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">16 전체 회귀</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">확인하지 못함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">17 브라우저 Network(F12)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">확인하지 못함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">18 서버 종료, Git 상태</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">서버는 아직 실행 중, 종료 전</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">미확인</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">19~20 선택</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행하지 않음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">NOT_RUN</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제 모델 API</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">호출하지 않음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">NOT_RUN</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 서버 확인 방법과 증거 4종</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1202d-서버와-요청-증거-4종.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">터미널 A에서 서버를 켜 두고, 터미널 B에서 요청을 보낸다. 본인이 켠 서버만 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Ctrl + C</code>로 종료한다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">증거는 네 종류를 따로 기록한다.</p>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>Swagger 표시</li>
+<li>실제 HTTP 요청</li>
+<li>서버 로그</li>
+<li>TestClient 자동 테스트</li>
+</ol>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이 중 오늘 실제로 확인한 것은 Swagger 표시, PowerShell의 실제 HTTP 요청(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /health</code>), 서버 로그다. TestClient 자동 테스트는 아직 파일을 만들기 전이라 확인하지 못했다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">출력에서 읽은 것은 다음과 같다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>서버 로그와 Swagger의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Server response</code>가 서로 맞는다. 요청을 서버가 <strong>실제로 받아서</strong> 응답했다는 증거다.</li>
+<li>Swagger의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Response body</code>에 보이는 값과 내가 붙인 해설을 구분한다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"status": "HOLD"</code>는 화면 값이고, "준비된 답이 없어 보류"는 코드(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fixture_ask</code>)를 읽고 붙인 해설이다. API는 이유를 글로 알려 주지 않고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">status</code> 값만 준다.</li>
+<li>422의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">msg</code>는 화면에 실제로 있는 글이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 확인하지 못한 것</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{}</code> 입력의 422</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">GET /ask</code>의 405</li>
+<li>테스트 18개</li>
+<li>전체 회귀</li>
+<li>브라우저 Network(F12)</li>
+<li>서버 종료</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">위 여섯 가지는 모두 <strong>미확인</strong>이다. 서버는 글을 쓰는 시점에 종료하기 전이었다. 그리고 4강 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">test_document_qa</code> 실패와 10강 stdio 테스트 ERROR는 11~14강 모두에서 같이 남아 있다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>통신 성공, 응답 성공 ≠ 답이 맞음.</strong> 200, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">list</code> 출력, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[LLM_TOOL]</code> 모두 사실성을 보장하지 않는다.</li>
+<li><strong>화면에 보이는 값과 내가 붙인 해설을 구분한다.</strong> <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>는 화면 값이고 "보류 이유"는 내가 코드를 읽고 붙인 해설이다.</li>
+<li><strong>PowerShell 5.1에서는 한글 질문을 UTF-8 바이트로 보내야 한다.</strong> 문자열을 그대로 보내면 깨져서 HOLD가 나온다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Invoke-RestMethod</code>는 한글 답을 깨뜨려 보일 수 있으니 Swagger나 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">UTF8.GetString</code>으로 확인한다.</li>
+<li><strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fastapi</code>가 없다는 오류는 가상환경 문제가 아니었다.</strong> 이 환경에 설치한 적이 없어서였다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">9. 오늘 복습</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>HTTP 상태 코드, 업무 상태, 답의 사실성은 서로 다른 층이다. 200이라고 답이 맞는 것은 아니다.</li>
+<li>200 + <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>는 오류가 아니고, 422는 서버 장애가 아니라 입력 계약 위반이다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer: "42"</code>는 계산이 아니라 미리 적어 둔 답이다. 이번 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">/ask</code>는 RAG도 LLM도 호출하지 않는 Fixture다.</li>
+<li>Pydantic은 형식을 검사할 뿐 사실 여부를 검사하지 않는다.</li>
+<li>증거는 Swagger, 실제 HTTP 요청, 서버 로그, TestClient 네 종류를 따로 기록하고, 확인하지 못한 것은 미확인으로 남긴다.</li>
+</ol>
+</div>

@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.02] Lesson 12 - Agent의 State와 Memory: 저장했다고 기억하는 것은 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1202b-State-Memory-Context-비교.png",
+      "heading": "1. State, Memory, Context는 서로 다르다"
+    },
+    {
+      "file": "1202b-State는-사라지고-Memory는-복원된다.png",
+      "heading": "2. state-demo 두 번, 저장 후 새 실행"
+    },
+    {
+      "file": "1202b-MAX_RECORDS-12개-저장-10개-남음.png",
+      "heading": "3. MAX_RECORDS=10: 오래된 기록은 조용히 사라진다"
+    },
+    {
+      "file": "1202b-입력-손상-파일-Git-점검.png",
+      "heading": "4. 이상한 입력과 손상 파일, 그리고 Git 점검"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.02] Lesson 14 - FastAPI로 Agent HTTP API 만들기: 200이 올바른 답은 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1202d-응답을-볼-때-세-가지-층.png",
+      "heading": "1. 세 가지 층"
+    },
+    {
+      "file": "1202d-요청별-응답과-확인-여부.png",
+      "heading": "2. 요청별로 어떤 응답이 나오나"
+    },
+    {
+      "file": "1202d-Pydantic-형식-검사.png",
+      "heading": "4. Pydantic은 형식을 검사한다"
+    },
+    {
+      "file": "1202d-서버와-요청-증거-4종.png",
+      "heading": "6. 서버 확인 방법과 증거 4종"
+    }
+  ]
+}

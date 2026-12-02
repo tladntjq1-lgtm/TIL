@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.02] Lesson 13 - Agent 평가와 비용: 측정한 것만 말한다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1202c-측정한-것과-측정하지-않은-것.png",
+      "heading": "1. 측정한 것과 측정하지 않은 것"
+    },
+    {
+      "file": "1202c-Baseline과-Candidate-케이스별-비교.png",
+      "heading": "3. Baseline과 Candidate 비교: 바뀐 것은 한 건"
+    },
+    {
+      "file": "1202c-가상-비용-계산과-local_check_ms.png",
+      "heading": "4. 가상 비용 계산과 local_check_ms"
+    },
+    {
+      "file": "1202c-평가-실패와-실행-실패-구분.png",
+      "heading": "5. 평가 실패 ≠ 실행 실패"
+    }
+  ]
+}
