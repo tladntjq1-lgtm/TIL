@@ -60,6 +60,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [15. Agent 워크플로우 (Plan → Act → Check → Report, HOLD와 NOT_RUN)](ai-ml/15-agent-plan-act-check-report.md)
 - [16. Agent의 State와 Memory (저장 ≠ 기억, 손상 파일 처리)](ai-ml/16-agent-state-and-memory.md)
 - [17. Agent 평가, 관측, 비용 (측정한 것만 말하기)](ai-ml/17-agent-evaluation-observability-cost.md)
+- [18. 하이브리드 검색 (pgvector, BM25와 IDF, RRF, 가중치, EnsembleRetriever)](ai-ml/18-hybrid-search-bm25-rrf-and-ensemble-retriever.md)
 
 ## 🛠️ Backend (FastAPI)
 
