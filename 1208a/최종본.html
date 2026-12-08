@@ -1,0 +1,152 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">전날 글에서는 하이브리드 검색(BM25, RRF, EnsembleRetriever)을 다뤘다. 여러 검색기를 모두 쓰고 순위를 합치는 방식이었다. 오늘은 반대로 질문을 보고 검색기를 먼저 고르는 방식, 질의 라우팅을 퀴즈로 정리했다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이날 퀴즈는 5문항이었다. 객관식 1·2·4번은 정답 표시를 받았다. 주관식 3번(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">어휘불일치</code>)과 5번(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색분석실패</code>)은 붙여넣은 결과에 정오 표시가 없었다. 정답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">어휘 불일치</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 분석</code>이다. 3번은 띄어쓰기만 다르고 5번은 단어 순서(분석·실패)가 달라서, 채점 결과를 직접 본 것은 아니다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>질문마다 잘 맞는 검색기가 다르다.</strong> 질문을 보고 검색기를 고르는 것이 <strong>질의 라우팅</strong>이고, 검색이 실패한 이유는 <strong>검색 실패 분석</strong>으로 찾는다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 질의 라우팅 (1번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1208a/1208a-Router%EA%B0%80-%EA%B2%80%EC%83%89%EA%B8%B0%EB%A5%BC-%EA%B3%A0%EB%A5%B4%EB%8A%94-%ED%9D%90%EB%A6%84.png" alt="질의 라우팅 (1번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">질의 라우팅 (1번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">사용자의 질문을 검색 엔진에 바로 넘기지 않고, <strong>분류기(Router)가 먼저 질문의 의도를 분석해서 가장 적합한 검색기로 분기</strong>시키는 기법이다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">질문 → Router(질문 분석) ─┬→ BM25 (키워드 검색)
+                         └→ Vector (의미 검색)
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>나머지 보기(임베딩 다운샘플링, 문서 재인덱싱, 캐시 무효화)는 검색 전략을 고르는 일과 관계없는 용어였다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 고유명사·조항 번호는 왜 BM25인가 (2번)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">임베딩 모델은 <strong>고유 식별자나 특수 코드를 평균적인 의미로 흡수</strong>해 버릴 수 있다. 그래서 일련번호나 희귀한 문자열은 <strong>형태를 그대로 일치</strong>시키는 키워드 검색(BM25)이 더 안정적이다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">틀린 보기가 왜 틀렸는지도 같이 적어 둔다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">틀린 보기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">왜 틀렸나</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">키워드 검색은 DB 연결을 요구하지 않아서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">교안에 없는 내용</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">키워드 검색이 항상 더 많은 문서를 반환해서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사실과 다름</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LLM이 벡터 저장소와 호환되지 않아서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사실과 다름</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 어휘 불일치 (3번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1208a/1208a-%EC%A7%88%EB%AC%B8-%EC%9C%A0%ED%98%95%EB%B3%84-%EC%9C%A0%EB%A6%AC%ED%95%9C-%EA%B2%80%EC%83%89%EA%B8%B0.png" alt="어휘 불일치 (3번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">어휘 불일치 (3번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질의와 문서의 <strong>의미는 같은데 글자 표기가 달라서</strong> BM25가 문서를 못 찾는 현상을 <strong>어휘 불일치(Vocabulary Mismatch)</strong>라고 한다. 의미를 묻는 질문에서 벡터 검색이 유리한 이유이기도 하다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">2번과 합치면 질문 유형별로 이렇게 정리된다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">질문 유형</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">유리한 검색기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">고유명사, 조항 번호, 일련번호</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">글자가 그대로 일치해야 한다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">표현만 다르고 의미는 같은 질문</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">벡터</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25는 어휘 불일치로 놓친다</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 실습 코드의 라우팅 결과 (4번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1208a/1208a-%EA%B0%9C%EB%8D%94%ED%83%80%EC%9A%B4-%EC%8B%A4%EC%8A%B5-%EB%9D%BC%EC%9A%B0%ED%8C%85-%EA%B2%B0%EA%B3%BC.png" alt="실습 코드의 라우팅 결과 (4번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">실습 코드의 라우팅 결과 (4번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">교안 실습에서 <strong>"개더타운 접속 일정"</strong>이라는 고유명사형 질문을 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">route_and_retrieve</code>에 넣었더니 라우터가 <strong>BM25</strong>를 골랐고 원본 문서를 정확히 가져왔다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>하이브리드 검색과 크로스 인코더 재순위화는 이번 실습 코드에 구현되어 있지 않다.</strong> 하이브리드는 전날 글에서 개념으로만 다뤘다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 검색 실패 분석 (5번)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">검색기가 엉뚱한 문서를 돌려줬을 때 <strong>LLM을 분석 도구로 써서 질문과 검색 결과의 적합성을 판별하고 실패 원인을 밝히는 작업</strong>이 검색 실패 분석(Retrieval Failure Analysis)이다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>교안 3.3절 실습에서 LLM이 <strong>진단 리포트를 생성</strong>하는 방식으로 구현됐다.</li>
+<li>분석 결과는 하이브리드 검색이나 가중치 튜닝의 근거로 쓴다.</li>
+<li>문항에 나온 모델 이름(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">gpt-5-mini</code>)은 교안의 예시이고, 이 노트에서 직접 실행해 본 것은 아니다.</li>
+</ul>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>헷갈린 점:</strong> 5번 답을 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색분석실패</code>로 적어서 단어 순서가 정답(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 분석</code>)과 달랐다. "검색이 <strong>실패</strong>한 것을 <strong>분석</strong>한다"는 뜻으로 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">실패 → 분석</code> 순서로 외운다.</p>
+</blockquote>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 앙상블과 질의 라우팅 비교 (내 정리, 퀴즈 해설에 없는 내용)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1208a/1208a-%EC%95%99%EC%83%81%EB%B8%94%EA%B3%BC-%EB%9D%BC%EC%9A%B0%ED%8C%85-%EB%B9%84%EA%B5%90.png" alt="앙상블과 질의 라우팅 비교 (내 정리, 퀴즈 해설에 없는 내용)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">앙상블과 질의 라우팅 비교 (내 정리, 퀴즈 해설에 없는 내용)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">아래 표는 전날 글의 EnsembleRetriever와 오늘의 질의 라우팅을 내가 나란히 놓고 정리한 것이다. 퀴즈 해설에 있던 내용이 아니다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">EnsembleRetriever (전날 글)</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">질의 라우팅 (오늘)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">방식</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">여러 검색기를 <strong>모두 쓰고</strong> 순위를 합친다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">질문에 맞는 검색기를 <strong>먼저 고른다</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">조절하는 것</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">weights</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">라우터의 분류 기준</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">비용</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색기를 매번 모두 호출</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">선택한 검색기만 호출</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">두 방식은 서로 배타적이지 않다. 다만 어느 쪽이 더 나은지는 이 자료로는 알 수 없고, 검색 실패 분석 같은 평가로 확인해야 한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 한 장 요약</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문항</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">핵심</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">분류기가 질문을 분석해 검색기를 고르는 기법 = 질의 라우팅</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">고유 문자열은 BM25가 형태를 그대로 일치시켜 안정적</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">의미는 같고 표기가 달라 BM25가 못 찾는 현상 = 어휘 불일치</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정오 표시 없음 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">어휘불일치</code>)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">"개더타운 접속 일정" → 라우터가 BM25 선택</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">5</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LLM으로 검색 실패 원인을 밝히는 작업 = 검색 실패 분석</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정오 표시 없음 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색분석실패</code>)</td>
+</tr>
+</tbody>
+</table>
+</div>
