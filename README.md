@@ -61,6 +61,8 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [16. Agent의 State와 Memory (저장 ≠ 기억, 손상 파일 처리)](ai-ml/16-agent-state-and-memory.md)
 - [17. Agent 평가, 관측, 비용 (측정한 것만 말하기)](ai-ml/17-agent-evaluation-observability-cost.md)
 - [18. 하이브리드 검색 (pgvector, BM25와 IDF, RRF, 가중치, EnsembleRetriever)](ai-ml/18-hybrid-search-bm25-rrf-and-ensemble-retriever.md)
+- [19. 질의 라우팅, 어휘 불일치, 검색 실패 분석](ai-ml/19-query-routing-and-retrieval-failure-analysis.md)
+- [20. Advanced RAG 1일차 (기본 RAG 기준선, PDF 추출 비교, 해시, 승인 경계)](ai-ml/20-advanced-rag-day1-baseline-and-pdf-preparation.md)
 
 ## 🛠️ Backend (FastAPI)
 

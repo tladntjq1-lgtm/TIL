@@ -1,6 +1,6 @@
 # 하이브리드 검색: pgvector, BM25(IDF), RRF, EnsembleRetriever
 
-- 학습일: 2026-12-03
+- 학습일: 2026-12-07
 - 이어지는 글: [13. VectorStore와 Retriever](13-vectorstore-retriever-and-cosine-distance.md), [10. 임베딩, 코사인 유사도, ANN](10-embedding-cosine-similarity-ann-and-temperature.md), [Brother RAG Agent 프로젝트 1일차](../projects/brother-rag-agent-01-kickoff.md)
 - 이날 퀘스트는 5문항이었다. **4번을 틀렸다.** 1·2번은 정답 표시를 받았고, 3번(`idf`)과 5번(`앙상블리트리버`)은 붙여넣은 결과에 정오 표시가 없었다. 두 답 모두 정답과 같은 용어를 가리키지만 채점 결과를 직접 본 것은 아니다.
 
