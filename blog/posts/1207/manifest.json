@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.07] 하이브리드 검색: 키워드와 의미를 합칠 때는 점수가 아니라 순위로",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1207-BM25와-벡터-검색의-강약.png",
+      "heading": "1. 검색 방식별로 잘 찾는 것"
+    },
+    {
+      "file": "1207-RRF는-점수-대신-순위를-합친다.png",
+      "heading": "4. RRF는 점수가 아니라 순위를 합친다 (2번)"
+    },
+    {
+      "file": "1207-고유-코드-질문의-가중치.png",
+      "heading": "5. 가중치 설정: 고유 코드 질문은 BM25를 높인다 (4번, 오답)"
+    },
+    {
+      "file": "1207-EnsembleRetriever-구조.png",
+      "heading": "6. EnsembleRetriever (5번)"
+    }
+  ]
+}

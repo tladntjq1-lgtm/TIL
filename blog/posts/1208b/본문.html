@@ -1,0 +1,250 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오늘부터 Advanced RAG 과정이 시작됐다. 1일차는 Chapter 01 "기본 RAG 복습과 실제 PDF 준비"다. 오늘의 목표는 정확도를 높이는 것이 아니다. 이후의 개선을 비교할 수 있도록, 공단 안전대 PDF를 바탕으로 한 Basic RAG의 <strong>재현 가능한 기준선</strong>을 확보하는 것이다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이 글은 실습 일지에 가깝다. 실제로 실행해서 결과를 확인한 것과, 아직 실행하지 않은 것(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">NOT_RUN</code>), 막아 둔 것(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">HOLD</code>)을 나눠서 적는다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>기준선은 "측정할 수 있는 출발점"이다.</strong> 개선 전에 환경, 입력 파일, 설정을 고정하고 기록해 둬야 나중에 무엇이 달라졌는지 비교할 수 있다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 진행 현황: STEP 01부터 09-A까지, 그리고 HOLD</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1208b-진행-STEP과-HOLD-지점.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오늘 진행한 단계와 그 결과는 다음과 같다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">STEP</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">01</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">환경 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">SHA <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">e974e9e</code>, Python 3.12.10, Node 24, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">pip check</code> OK, pytest 350 passed</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">02</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">MOCK API</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">health ok / 법령 질문은 regulation / 예방 질문은 prevention / 빈 질문 422 / 공백 질문 422 / 승인 없는 LIVE 403</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">03</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">코드 읽기</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">route → retrieve → regulation·prevention → specialist (LangGraph)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">04</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PDF 준비</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공단 "올바른 안전대 사용을 위한 ABC" 웹용·인쇄용, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">C:\temp</code>(Git 저장소 밖)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">05</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">해시</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">웹용 SHA256 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">D0B34BAA…D83B</code>, 인쇄용 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">73D5B3B7…2820</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">06</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">추출 비교</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pypdf FAIL(한글 깨짐), pypdfium2 PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">07</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">청킹</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실제 설정 1000/800(overlap 200), 페이지 단위, 3청크 예상</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">08</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Supabase</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector 0.8.2, 합성 벡터 거리 0/1, 개인 스키마 권한 모두 true</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">09-A</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Dry-run</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pypdfium2 자동 선택, 3청크, 외부 호출 0, 종료 코드 0</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">09-05</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">호환성</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Starter Kit은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">public</code> + <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">service_role</code> 방식이라 개인 스키마와 안 맞음 → <strong>HOLD</strong></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>09-A는 Dry-run이다. 실제 적재가 아니라 "이렇게 하면 3청크가 나온다"를 외부 호출 없이 확인한 단계다.</li>
+<li>09-05에서 호환성 문제를 발견해 실제 적재(09-B)로 넘어가지 않고 멈췄다. 자세한 이유는 10절에 적었다.</li>
+<li>해시는 앞뒤 일부만 적었다. 표에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">...</code>로 잘려 보이는 문제가 있어 전체 해시는 따로 출력해 기록했다(9절).</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. RAG는 두 개의 파이프라인</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1208b-적재와-질문-두-파이프라인.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">RAG는 하나의 흐름처럼 보이지만 실제로는 문서를 넣어 두는 <strong>적재</strong>와 질문에 답하는 <strong>질문</strong> 두 파이프라인이다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">적재: PDF → 페이지 텍스트 → 청크 → 임베딩(1536차원) → pgvector 저장
+질문: 질문 → 질문 벡터 → Top-4 검색 → LLM 답변 또는 보류
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>검색 후보가 나왔다고 답이 맞는 것은 아니다.</strong> 검색, 답변 정확도, 출처 일치는 따로 평가한다.</li>
+<li>오늘은 적재 파이프라인을 Dry-run(09-A)까지만 확인했고, 실제 적재(09-B)는 아직 실행하지 않았다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. LangGraph는 노드, 엣지, State</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">3단계에서 코드를 읽으며 LangGraph의 구성 요소를 정리했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">구성</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">역할</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이번 코드의 예</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">노드</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">일하는 함수</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">route</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">retrieve</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">specialist</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">엣지</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실행 순서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">노드 → 노드</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">조건부 엣지</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">갈림길</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">route 결과에 따라 regulation 또는 prevention</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">State</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">노드들이 함께 들고 다니는 메모장</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">question</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">route</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">evidence</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">answer</code></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>현재 regulation과 prevention은 <strong>이름만 다르고 같은 specialist 함수</strong>를 쓴다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. MOCK과 LIVE의 승인 경계</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1208b-MOCK-LIVE-승인-경계.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">MOCK과 LIVE는 따로 다룬다. LIVE에는 승인 조건이 붙는다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">live=true</code>는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">LIVE_ENABLED=1</code> + 서버 토큰 + 요청 토큰이 <strong>모두 맞아야</strong> 통과한다. 하나라도 틀리면 403이다.</li>
+<li>검사를 <strong>외부 API 호출 전에</strong> 하므로 막힌 요청은 비용이 0이다. 15강의 "live 모드는 모델 호출 전에 차단"과 같은 생각이다.</li>
+<li>MOCK에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">sources</code>가 비어 있는 것은 실패가 아니라 <strong>정상 계약</strong>이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. PDF는 확장자가 같아도 속이 다르다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1208b-pypdf-pypdfium2-추출-비교.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">같은 PDF 3페이지에서 두 라이브러리로 텍스트를 뽑아 비교했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">라이브러리</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">글자 수 (3페이지)</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">한글</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pypdf</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">381 / 512 / 707</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">본문이 엉뚱한 문자로 <strong>깨짐</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pypdfium2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">394 / 505 / 710</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정상</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>글자 수만으로 품질을 판단하면 안 된다.</strong> 숫자는 비슷했는데 pypdf는 내용이 깨졌다.</li>
+<li>남은 한계는 장식 글자 분리(A·B·C), 읽는 순서 섞임, 그림 속 글자 미추출이다. OCR과 이미지 분석은 후속 과제다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 해시의 의미</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>SHA256이 같다는 것은 <strong>파일 바이트가 같다</strong>는 뜻이다.</li>
+<li>최신 버전이라거나 법적 효력이 있다는 보장은 아니다.</li>
+<li>해시를 기록해 두면 "같은 파일로 실험했다"는 증거가 된다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 청킹 크기 트레이드오프</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">장점</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">작은 청크</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정밀하다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">"실제 수량은 8개"처럼 숫자와 라벨이 <strong>갈라질</strong> 수 있다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">큰 청크</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">문맥이 보존된다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">관련 없는 내용이 <strong>섞일</strong> 수 있다</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 데이터 경계</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>원본 PDF는 Git 저장소 밖(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">C:\temp</code>)에 둔다. 공개 저장소로 재배포되는 것을 막기 위해서다.</li>
+<li>문서 사용 승인 범위는 학습용이고, 상업적 사용 금지, 원문 수정·재배포 금지다.</li>
+<li><strong>로컬 사용 승인은 외부 전송(OpenAI, LangSmith) 승인이 아니다.</strong> 외부로 보내는 것은 따로 확인한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">9. 트러블슈팅</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문제</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">원인</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pytest 2 errors (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">reading from stdin</code>)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">연습용 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">db_*_test.py</code>를 pytest가 테스트로 수집했고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">getpass</code>에서 멈춤</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">두 파일을 저장소 밖(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">C:\dev\db-practice</code>)으로 이동 → 350 passed</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PowerShell 해시가 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">...</code>로 잘림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">표 너비</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">전체 해시를 따로 출력해 기록</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">다운로드 파일명에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[ ]</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PowerShell이 와일드카드로 해석</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">-LiteralPath</code> 사용</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">10. HOLD로 남긴 것과 내일 할 일</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">09-05 호환성 점검에서 Starter Kit이 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">public</code> 스키마와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">service_role</code> 방식을 전제하는데, 내 환경은 개인 스키마를 쓴다. 그대로 적재하지 않고 <strong>HOLD</strong>로 두었다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">내일 이어서 할 일은 다음과 같다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>[ ] 튜터님 방법 확인: 개인 스키마에 RAG 테이블을 만들고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ingest.py</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">index.py</code>를 psycopg 방식으로 보완</li>
+<li>[ ] OpenAI 키, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">CHAT_MODEL</code>, LangSmith 설정 받기 (외부 전송·비용 승인 확인)</li>
+<li>[ ] 09-B 실제 적재 → SQL로 3청크·1536차원 확인 → LIVE 질문 → LangSmith Trace</li>
+<li>[ ] 09-C Fixture 오프라인 복습 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">fixture_rag.py</code>, 5/5, 7/7)</li>
+<li>[ ] STEP 10 React 개인화 + 검색 근거 목록 직접 구현</li>
+<li>[ ] STEP 11 회귀 확인, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PORTFOLIO.md</code> 작성</li>
+<li>[ ] STEP 12 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">day1-ui</code> 브랜치 push, Vercel Preview 확인</li>
+</ul>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">아직 실행하지 않은 것: 실제 적재(09-B), LIVE 질문, LangSmith Trace, 오프라인 Fixture 복습(09-C), React 개인화, Vercel Preview. 오늘은 모두 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">NOT_RUN</code>이다.</p>
+</blockquote>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">11. 오늘 복습</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>기준선은 측정할 수 있는 출발점이다. 환경, 입력 파일, 설정을 고정하고 기록한 뒤에 개선을 비교한다.</li>
+<li>RAG는 적재와 질문 두 파이프라인이다. 검색 후보가 나왔다고 답이 맞는 것은 아니므로 검색, 답변, 출처를 따로 평가한다.</li>
+<li>LIVE는 세 조건이 모두 맞아야 통과하고, 검사는 외부 API 호출 전에 한다. 그래서 막힌 요청은 비용이 들지 않는다.</li>
+<li>글자 수가 비슷해도 추출 품질은 다를 수 있다. pypdf는 한글이 깨졌고 pypdfium2는 정상이었다.</li>
+<li>SHA256은 같은 파일로 실험했다는 증거일 뿐 최신 버전이나 법적 효력의 보증이 아니다. 로컬 사용 승인은 외부 전송 승인과 다르다.</li>
+<li>호환되지 않는 부분은 억지로 진행하지 않고 HOLD로 두었다. 하지 않은 것은 완료처럼 쓰지 않고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">NOT_RUN</code>으로 남긴다.</li>
+</ol>
+</div>

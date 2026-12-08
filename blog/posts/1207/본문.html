@@ -1,0 +1,185 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오늘은 하이브리드 검색을 주제로 한 퀘스트 5문항을 풀었다. 의미로 찾는 벡터 검색(pgvector)과 글자로 찾는 BM25를 어떻게 합치는지가 핵심이었다. <strong>4번을 틀렸고</strong>, 1번과 2번은 정답 표시를 받았다. 3번(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">idf</code>)과 5번(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">앙상블리트리버</code>)은 붙여넣은 결과에 정오 표시가 없었다. 두 답 모두 정답과 같은 용어를 가리키지만 채점 결과를 직접 본 것은 아니다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>의미로 찾는 벡터 검색과 글자로 찾는 BM25는 약한 곳이 다르다.</strong> 둘을 합칠 때는 점수가 아니라 <strong>순위</strong>를 합치고, 질문 성격에 따라 <strong>가중치</strong>를 조절한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 검색 방식별로 잘 찾는 것</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1207-BM25와-벡터-검색의-강약.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">방식</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">찾는 기준</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">강한 질문</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">약한 질문</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">단어(글자)가 같은가</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">VPN-01</code> 같은 고유 코드, 약어, 모델명</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">표현만 다른 같은 의미</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">벡터 검색</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">의미가 가까운가</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">말을 바꿔 물은 질문</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">코드·고유명사의 정확한 일치</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>한쪽만 쓰면 다른 쪽이 놓치는 문서가 생긴다. 그래서 두 결과를 합치는 것이 하이브리드 검색이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. pgvector (1번)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">PostgreSQL에 pgvector 확장을 붙이면 <strong>본문, 메타데이터, 임베딩 벡터를 같은 관계형 DB 안에서 한꺼번에 관리</strong>할 수 있다. 별도의 전용 벡터 DB를 두지 않아도 된다는 점이 이점이다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">보기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기존 테이블 데이터와 임베딩 벡터를 일원화</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector의 핵심 이점</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">API 키 없이 무료로 LLM 답변 생성</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector는 저장·검색 확장이고 답변을 만들지 않는다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25의 필요성을 100% 대체</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">코드·고유명사는 BM25가 더 강하다 (1절)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">토큰 분절 없이 문장 정제</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정제를 대신 해 주지 않는다</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. BM25와 IDF (3번)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">BM25 점수는 <strong>단어 빈도(TF)</strong>와 <strong>역문서 빈도(IDF, Inverse Document Frequency)</strong>로 계산한다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>IDF는 <strong>여러 문서에 흔하게 나오는 단어의 가중치는 낮추고, 드물게 나오는 핵심 단어의 가중치는 높이는</strong> 지표다.</li>
+<li>제출한 답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">idf</code>였고, 정답 표기는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">역문서 빈도(IDF)</code>였다. 이 문항은 정오 표시가 없었다. 약어만 적어도 되는지는 이날 자료로는 알 수 없지만, <strong>한글 이름과 영어 약어를 둘 다 알아 두는</strong> 편이 안전하다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. RRF는 점수가 아니라 순위를 합친다 (2번)</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1207-RRF는-점수-대신-순위를-합친다.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">BM25 점수(0~수십)와 벡터 코사인 유사도(0~1)는 <strong>점수 체계가 달라서 그대로 더할 수 없다.</strong> RRF(Reciprocal Rank Fusion)는 점수를 버리고 <strong>각 결과 목록에서의 순위(등수)</strong>만 쓴다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">RRF 점수 = Σ 1 / (상수 + 순위)      # 문서가 나온 모든 목록에 대해 합산
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>해설은 이 식을 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">1/(순위+k)</code>로 적었고, 프로젝트 1일차 글에서는 상수를 60으로 썼다 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">1/(60+순위)</code>).</li>
+<li>여기서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>는 VectorStore와 Retriever를 다룬 글의 Top-k의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>와 <strong>이름만 같은 다른 값</strong>이다. RRF의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>는 순위에 더하는 상수다.</li>
+<li>두 목록에서 모두 높은 순위에 있는 문서가 위로 올라간다.</li>
+<li>글자 수, DB 응답 시간, 코사인 각도 절댓값은 RRF의 기준이 아니다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 가중치 설정: 고유 코드 질문은 BM25를 높인다 (4번, 오답)</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1207-고유-코드-질문의-가중치.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질문은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">VPN-01 오류코드 대처법</code>처럼 <strong>고유 코드나 약어</strong>가 들어간 질문일 때의 BM25 : Vector 가중치를 고르는 것이었다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">보기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25를 0, 벡터를 1.0</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>내가 고른 답 (오답)</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>BM25를 0.7~0.8로 높임</strong></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">RRF 상수를 0으로 두어 계산 생략</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">가중치와 무관하게 결과 개수를 무제한으로</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+</tr>
+</tbody>
+</table>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>틀렸던 이유:</strong> 벡터 검색은 의미가 비슷하면 잘 찾지만, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">VPN-01</code> 같은 코드는 글자가 <strong>100% 일치</strong>해야 식별된다. 그래서 키워드 검색(BM25)의 가중치를 벡터보다 높게 둔다 (예: 0.8 : 0.2). BM25를 0으로 두면 정확 일치라는 가장 강한 단서를 버리는 것이다.</p>
+</blockquote>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>반대로 말을 바꿔 묻는 자연어 질문이라면 벡터 쪽 가중치를 올리는 것이 자연스럽다. 이 부분은 퀘스트 해설에 없는 내 추론이다.</li>
+<li>0.7~0.8은 교안의 권장 예시이고, 실제 최적값은 문서와 질문에 따라 달라서 측정해서 정해야 한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. EnsembleRetriever (5번)</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1207-EnsembleRetriever-구조.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">BM25 검색기와 PostgreSQL 벡터 검색기처럼 <strong>독립된 여러 검색기의 결과를 받아 가중치에 따라 하나의 순위표로 합치는</strong> LangChain의 결합 모듈이 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">EnsembleRetriever</code>다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">weights</code> 매개변수로 각 검색기의 반영 비율을 조절한다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python"># 개념 이해용 예시 (LangChain) - 실제로 실행해 본 코드가 아님
+ensemble = EnsembleRetriever(
+    retrievers=[bm25_retriever, vector_retriever],
+    weights=[0.8, 0.2],          # 고유 코드 질문이면 BM25 쪽을 높게
+)
+docs = ensemble.invoke(&quot;VPN-01 오류코드 대처법&quot;)   # retriever.invoke와 같은 방식
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>제출한 답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">앙상블리트리버</code>(한글 표기)였고 정답 표기는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">EnsembleRetriever</code>였다. 이 문항도 정오 표시가 없었다. 코드에서는 <strong>영어 클래스 이름 그대로</strong> 써야 동작한다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">as_retriever()</code>로 만든 벡터 Retriever도 이 안에 넣을 수 있다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 오답노트와 한 장 요약</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문항</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">핵심</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector = 기존 테이블 데이터와 벡터를 한 DB에서 관리</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">RRF는 점수가 아니라 순위로 합친다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">흔한 단어는 낮추고 희귀한 단어는 높이는 지표 = 역문서 빈도(IDF)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정오 표시 없음 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">idf</code>로 답함)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">고유 코드·약어 질문은 BM25 가중치를 0.7~0.8로</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>오답</strong> (BM25 0으로 답함)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">5</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25와 벡터 검색을 가중치로 합치는 모듈 = <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">EnsembleRetriever</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정오 표시 없음 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">앙상블리트리버</code>로 답함)</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>벡터 검색이 최신이라 항상 낫다는 생각을 버린다.</strong> 정확한 일치가 필요한 질문에는 BM25가 낫다.</li>
+<li><strong>RRF의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>와 Top-k의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>는 다르다.</strong></li>
+<li><strong>용어는 영어 이름 그대로 외운다.</strong> <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">IDF</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">EnsembleRetriever</code>는 코드와 문서에서 그 이름으로 만난다.</li>
+</ul>
+</div>

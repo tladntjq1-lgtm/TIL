@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.08] Advanced RAG 1일차: 정확도보다 먼저 재현 가능한 기준선을",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1208b-진행-STEP과-HOLD-지점.png",
+      "heading": "1. 진행 현황: STEP 01부터 09-A까지, 그리고 HOLD"
+    },
+    {
+      "file": "1208b-적재와-질문-두-파이프라인.png",
+      "heading": "2. RAG는 두 개의 파이프라인"
+    },
+    {
+      "file": "1208b-MOCK-LIVE-승인-경계.png",
+      "heading": "4. MOCK과 LIVE의 승인 경계"
+    },
+    {
+      "file": "1208b-pypdf-pypdfium2-추출-비교.png",
+      "heading": "5. PDF는 확장자가 같아도 속이 다르다"
+    }
+  ]
+}
