@@ -51,8 +51,8 @@
 | [[2026.12.01] Lesson 10 - MCP: 도구와 연결하는 표준 규격](posts/1201b/README.md) | 4장 |
 | [[2026.12.02] Lesson 11 - Agent 워크플로우: 계획이 있다고 실행된 것은 아니다](posts/1202a/README.md) | 4장 |
 | [[2026.12.02] Lesson 12 - Agent의 State와 Memory: 저장했다고 기억하는 것은 아니다](posts/1202b/README.md) | 4장 |
-| [[2026.12.02] Lesson 13 - Agent 평가와 비용: 측정한 것만 말한다](posts/1202c/README.md) | 4장 |
-| [[2026.12.02] Lesson 14 - FastAPI로 Agent HTTP API 만들기: 200이 올바른 답은 아니다](posts/1202d/README.md) | 4장 |
+| [[2026.12.03] Lesson 13 - Agent 평가와 비용: 측정한 것만 말한다](posts/1202c/README.md) | 4장 |
+| [[2026.12.04] Lesson 14 - FastAPI로 Agent HTTP API 만들기: 200이 올바른 답은 아니다](posts/1202d/README.md) | 4장 |
 | [[2026.12.07] 하이브리드 검색: 키워드와 의미를 합칠 때는 점수가 아니라 순위로](posts/1207/README.md) | 4장 |
 | [[2026.12.08] 질의 라우팅: 질문을 보고 검색기를 먼저 고른다](posts/1208a/README.md) | 4장 |
 | [[2026.12.08] Advanced RAG 1일차: 정확도보다 먼저 재현 가능한 기준선을](posts/1208b/README.md) | 4장 |

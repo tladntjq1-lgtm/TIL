@@ -1,4 +1,4 @@
-# [2026.12.02] Lesson 14 - FastAPI로 Agent HTTP API 만들기: 200이 올바른 답은 아니다
+# [2026.12.04] Lesson 14 - FastAPI로 Agent HTTP API 만들기: 200이 올바른 답은 아니다
 
 앞 글(Lesson 13)에서는 Agent의 평가, 관측, 비용을 다뤘다. 오늘 Lesson 14에서는 그 Agent를 HTTP API로 감싸는 FastAPI 서버를 직접 만들어 보고, Swagger로 요청을 보내며 응답을 확인했다. 다만 실습을 끝까지 마치지는 못했다. 어디까지 확인했고 무엇을 확인하지 못했는지도 이 글에 그대로 남긴다.
 
