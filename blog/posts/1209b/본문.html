@@ -1,0 +1,140 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">Advanced RAG 2일차다. 어제 HOLD로 남겼던 개인 스키마 호환성 문제를 풀고, 오늘은 STEP 08부터 12까지(개인 DB 준비, 실제 적재, LIVE 질의, LangSmith, 평가, 화면, 회귀, 배포)를 마쳤다. 어제 글에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">NOT_RUN</code>으로 남겼던 실제 적재, LIVE 질문, LangSmith, 화면, 배포 확인이 오늘 이어졌다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이 글도 실습 일지에 가깝다. 실행해서 확인한 것과 일부만 실행한 것, 한계, 남은 일을 나눠서 적는다. 비밀값(API 키, DB 비밀번호, 토큰)과 PDF 원문은 이 글에 넣지 않았다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>기준선은 "돌아간다"가 아니라 "다시 돌려도 같은 결과가 나오고 무엇을 확인했는지 말할 수 있다"이다.</strong> 검색은 거의 결정적이고 생성은 매번 다르며, 유사도는 정답 확률이 아니다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 전체 흐름: 적재와 질문, 그리고 개인 스키마</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1209b-적재와-질문-흐름.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">어제 정리한 두 파이프라인을 이번에는 개인 스키마의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">poc_chunks</code> 테이블에 실제로 연결했다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">적재: PDF → 파싱(pypdfium2) → 청크(쪽 단위, 1000자, 겹침 200)
+      → 임베딩(text-embedding-3-small, 1536차원) → 개인 스키마 poc_chunks (pgvector)
+질문: 질문 → LangGraph: route → retrieve(Top-4, 코사인) → specialist(ChatOpenAI) → 근거 인용 답변
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>적재는 어제 Dry-run에서 예상했던 대로 쪽 단위 청킹을 쓴다.</li>
+<li>질문 쪽은 route, retrieve, specialist로 이어지고, 검색은 코사인 거리 기준 Top-4다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 개인 DB로 고치면서 만난 함정들</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1209b-개인-DB-함정-네-가지.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>공용 DB 프로젝트에서는 개인 스키마만 쓴다.</strong> 강의 SQL은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">public</code>에 테이블을 만들기 때문에, 개인 계정으로 개인 스키마용 SQL을 실행하고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">public</code>과 격리된 것을 확인했다.</li>
+<li><strong>코드를 개인 DB용으로 고쳤다.</strong> 적재와 검색을 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">service_role</code> REST 대신 psycopg와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">DB_SCHEMA</code>로 동작하게 바꿨다. 이 수정은 로컬에만 두고 커밋하지 않았다.</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">고치면서 만난 문제는 다음과 같다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문제</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">내용</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">psycopg3 거래</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">열린 거래 안에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">conn.transaction()</code>은 savepoint만 만들어서 commit이 안 된다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">저장 연결은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">autocommit=True</code>로 한다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">테스트가 진짜 DB로 샘</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.env</code>를 읽는 코드 때문에 테스트 9개가 실패했다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">service_role</code> 키가 있으면 개인 DB 경로를 끄는 규칙을 넣어 pytest 350개 통과. 고친 뒤에는 DB 행 수가 그대로인지 꼭 확인한다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">출력 한도</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">추론 모델은 출력 한도를 생각하는 데 다 쓸 수 있다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">max_tokens</code>를 800으로 했더니 빈 답이 나왔다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3000으로 올려 해결. 이전에 정리한 출력 토큰 상한과 빈 응답과 같은 현상이다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LangSmith 변수 충돌</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">LANGSMITH_AGENT_ID</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">LANGSMITH_PROJECT</code>를 같이 쓰면 전송이 안 된다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PROJECT</code>만 쓴다. 추적이 켜졌는지는 대소문자까지 확인한다(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">-ceq 'YES'</code>)</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>Swagger는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Authorization</code> 헤더 칸을 보내지 않는다</strong> (OpenAPI 규칙). 그래서 LIVE는 PowerShell이나 화면(UI)으로 검증했다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 검색은 거의 결정적이고, 생성은 매번 다르다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1209b-검색-생성-유사도의-성질.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">같은 질문을 두 경로로 보내 비교했다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>검색 순위는 같았고, 유사도 차이는 0.0002였다.</li>
+<li>답 문장만 달랐다.</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">그래서 <strong>검색은 거의 결정적이고, 생성은 매번 다르다</strong>고 정리했다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">또 하나, <strong>유사도는 정답 확률이 아니다.</strong> 질문과의 거리 점수일 뿐이다. 이전에 VectorStore와 Retriever를 정리할 때 본 점수 해석과 이어지는 내용이다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 평가 기준선 (일부 실행)</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1209b-평가-기준선과-한계.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문항</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DEV-01 단일 (안전대 착용 기준)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Hit@4 1, 근거 3/3, 원문 대조 일치</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DEV-02 복합 (고정점 2.2톤 + 죔줄 2m + 법정 검사 주기)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">앞 두 개는 근거대로 답했고, 자료에 없는 검사 주기는 <strong>보류</strong> → PASS</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">관찰</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">"법정"이 라우팅 키워드에 없어서 regulation이 아닌 prevention으로 분류됨 (답에는 영향 없음)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">한계</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DB에 청크가 3개뿐이라 Top-4면 항상 전부 검색됨 → Hit@4의 변별력이 낮음</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>"일부 실행"이라고 적은 이유는 평가 문항 전체를 돌린 것이 아니기 때문이다.</strong> 위 두 문항만 확인했다.</li>
+<li>자료에 없는 것을 <strong>보류</strong>한 것을 PASS로 본 것은 Agent 워크플로우에서 배운 HOLD와 같은 생각이다.</li>
+<li>한계 칸이 중요하다. 청크가 3개면 Top-4는 항상 전부를 가져오므로, Hit@4가 1이 나와도 검색이 잘했다는 증거로 약하다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 화면, 회귀, 배포</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">src.jsx</code>를 단계적으로 고쳤다: 제목·색상 개인화 → 검색 근거 표 → 답변 칸, MOCK/LIVE 배지, 원본 JSON 접기 → <strong>서비스형 화면</strong>(상단 바, 서버 상태, 예시 질문, 로딩, 유사도 막대).</li>
+<li>회귀 점검은 pytest 350, build, MOCK 200, 빈 질문 422, 공백 422, 토큰 없는 LIVE 403이다. 매번 6/6이었다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">day1-ui</code> 브랜치에 <strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">src.jsx</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PORTFOLIO.md</code> 두 파일만</strong> 커밋했다(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git add .</code> 금지). 커밋 2개를 push했다.</li>
+<li>Vercel에서 프로젝트 <strong>Overview의 Visit는 항상 Production(main)</strong>으로 간다. 브랜치 화면은 <strong>Deployments → Preview(day1-ui)</strong>에서 열거나 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">…-git-day1-ui-…vercel.app</code> 주소로 연다. Preview는 Vercel 로그인 보호가 걸려 있다.</li>
+<li>실습 확인에는 Vercel에 API 키를 등록하지 않았다. MOCK은 키가 필요 없고, 키를 넣으면 인터넷 주소에서 과금 위험이 있어서다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 비용과 남은 일</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">비용은 오늘 임베딩 1회와 질의 약 6회로 수십 원 수준이다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">남은 일은 다음과 같다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>[ ] 검색 지연 개선 (연결 재사용, 벡터 바이너리 전송)</li>
+<li>[ ] 라우팅 키워드("법정") 보강 검토</li>
+<li>[ ] <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">POC_TOKEN</code> 재발급 (화면 캡처에 일부 노출됨), Vercel 2FA 설정</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>MOCK은 키가 필요 없다.</strong> 키를 인터넷 배포 환경에 넣는 것은 과금 위험이라 확인용으로는 넣지 않는다.</li>
+<li><strong>Overview의 Visit는 Production이다.</strong> 브랜치 화면을 보려면 Deployments의 Preview로 간다.</li>
+<li><strong>고친 뒤에는 행 수를 센다.</strong> 테스트가 통과해도 진짜 DB로 새어 나갔는지는 따로 확인한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 오늘 복습</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>기준선은 다시 돌려도 같은 결과가 나오고, 무엇을 확인했는지 말할 수 있어야 한다.</li>
+<li>공용 DB에서는 개인 스키마만 쓰고, 코드를 개인 DB용으로 바꾼 것은 커밋하지 않았다.</li>
+<li>psycopg3에서 저장 연결은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">autocommit=True</code>로 한다. 테스트를 고친 뒤에는 DB 행 수를 센다.</li>
+<li>추론 모델은 출력 한도가 작으면 빈 답을 낼 수 있다. 800에서 3000으로 올려 해결했다.</li>
+<li>검색은 거의 결정적이고 생성은 매번 다르다. 유사도는 정답 확률이 아니다.</li>
+<li>평가는 일부만 실행했고, 청크가 3개라 Hit@4의 변별력이 낮다는 한계가 있다. 자료에 없는 것은 보류했다.</li>
+<li>MOCK은 키가 필요 없고, Overview의 Visit는 Production이다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">POC_TOKEN</code> 재발급 등 남은 일은 아직 하지 않았다.</li>
+</ol>
+</div>

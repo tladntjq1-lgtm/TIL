@@ -1,0 +1,160 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오늘은 Advanced RAG Chapter 02의 PART 1~2를 진행했다. LangChain의 기본 부품인 Message, Prompt Template, Runnable, LCEL을 배웠다. PART 1은 가짜 모델로 오프라인(비용 0)에서, PART 2는 실제 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ChatOpenAI</code>를 연결해서 진행했다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>프롬프트, 모델, 파서는 모두 Runnable이고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">|</code>로 앞에서 뒤로 이어 붙인다.</strong> 가짜 모델 자리에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ChatOpenAI</code>만 끼우면 나머지 코드는 그대로 동작한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. PART 1: 가짜 모델로 비용 0에서 시작한다</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">먼저 가짜 모델(Fixture)로 오프라인 실습을 했다. 단계별로 한 것과 배운 것은 다음과 같다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">STEP</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">한 것</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">배운 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">01</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">가상환경, 패키지 확인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">langchain-core 1.9.0 / pydantic 2.14.4 / langchain-openai 1.8.6, 충돌 없음. <strong>임의 업그레이드 금지</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">02</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">messages</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>SystemMessage</strong>(규칙), <strong>HumanMessage</strong>(질문), <strong>AIMessage</strong>(모델의 답)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">03</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">prompt</code>, 빈 dict</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">템플릿 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{question}</code>만 바뀌고 system은 그대로. 변수를 빼면 <strong>KeyError</strong>가 나서 모델을 부르기 전에 멈춘다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">04</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">stages</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">가짜 모델(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">RunnableLambda</code>)이 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">AIMessage("8개")</code>를 돌려준다</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>오프라인 실습 전에는 추적을 끈다: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">LANGSMITH_TRACING=false</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">LANGCHAIN_TRACING_V2=false</code>.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. Message는 세 종류다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1209c-Message-세-종류.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">STEP 02에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">messages</code>를 만들며 Message의 세 종류를 확인했다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>SystemMessage:</strong> 규칙</li>
+<li><strong>HumanMessage:</strong> 질문</li>
+<li><strong>AIMessage:</strong> 모델의 답</li>
+</ul>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">STEP 03의 프롬프트 템플릿에서는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{question}</code> 자리만 질문에 따라 바뀌고 system 쪽은 그대로다. 변수를 빼고(빈 dict로) 호출하면 KeyError가 나서 모델을 부르기 전에 멈춘다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. Runnable과 LCEL: 파이프로 잇는다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1209c-prompt-model-parser-흐름.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python">chain = prompt | model | StrOutputParser()
+result = chain.invoke({&quot;question&quot;: &quot;안전대 실제 수량&quot;})
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>Runnable:</strong> <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke()</code>로 실행할 수 있는 공통 부품이다. 프롬프트, 모델, 파서 모두 Runnable이다.</li>
+<li><strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">|</code>:</strong> 비트 OR가 아니라 부품을 앞에서 뒤로 잇는 조합이다. 만들어지는 타입은 <strong>RunnableSequence</strong>다.</li>
+<li><strong>흐름:</strong> <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dict</code> → <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ChatPromptValue</code> → <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">AIMessage</code> → <strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">TextAccessor</code></strong>. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">TextAccessor</code>는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">str</code>을 물려받은 타입이라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">isinstance(x, str)</code>이 True다.</li>
+<li><strong>Chain ≠ Agent:</strong> Chain은 정해진 순서로 가고, Agent는 모델이 도구를 고른다. 이번 결과에서는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tool_calls=[]</code>로 확인했다. Tool Calling 정리에서 배운 "요청은 AI, 실행은 Python"과 이어지는 내용이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. PART 2: 가짜 모델 자리에 ChatOpenAI를 끼운다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1209c-가짜-모델에서-ChatOpenAI로-교체.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">PART 2에서는 실제 모델을 연결했다. 테스트는 Fixture로 안정적으로 하고, 실제 확인은 LIVE로 한다는 흐름이다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">B0-1 환경설정 인계</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.env</code> 필수 키 11개 모두 SET</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">B0-2 개인 DB 및 출처</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">내 계정·스키마, D18.pdf 1~3쪽, 1536차원, 3청크 (읽기 전용 연결로 확인)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">B1-1 실제 ChatOpenAI</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">메시지를 직접 넣어 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">model.invoke</code> → <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">AIMessage</code> "8개"</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">B1-2 실제 LCEL</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">prompt \| model \| parser</code> → RunnableSequence, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">TextAccessor</code> "8개"</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">가짜 모델 자리에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ChatOpenAI</code>만 끼우면 나머지 코드는 그대로 동작한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 근거를 넣으면 더 정확하고 더 싸다</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1209c-근거-없음-vs-있음-토큰-비교.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">아래는 이 실습에서 측정한 값이다. 모델이나 질문이 바뀌면 달라질 수 있다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">근거 없음</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">근거 + 추론 none</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">입력</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">31</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">115</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">출력</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">195</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">21</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">추론</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">145</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">전체</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">226</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>136 (39.8%↓)</strong></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">답</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">보류 (8개를 알 방법 없음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>8개 [FALL-01]</strong></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>근거 없이 물으면 모델은 보류하거나(내 실행), 숫자를 지어내기도 한다(튜터님 실행에서 "5개"). <strong>같은 규칙이어도 실행마다 답이 다르다.</strong></li>
+<li>추론 모델은 출력(특히 추론) 토큰이 비싸서, 근거를 넣어 고민을 줄이는 것이 정확도와 비용 모두에 좋다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">reasoning_effort</code>는 모델마다 허용 값이 다르다. 이 모델은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">none / low / medium / high / xhigh</code>이고, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">minimal</code>은 400 오류가 났다(과금 없음).</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">max_retries=0</code>으로 실패 시 자동 재시도 과금을 막는다. 결과가 예상과 다르면 <strong>무작정 재실행하지 않는다.</strong></li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 비용</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>실제 모델 호출은 6회였다(공식 2회 + 비교 실험 4회). 400 오류 1회는 과금이 없었다.</li>
+<li>Chapter 01 분과 합쳐 수십 원 수준이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 다음에 할 것</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>Chapter 02 STEP 05 이후: 구조화 출력, Pydantic 검증, batch/async/stream 등</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 헷갈렸던 점과 복습</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">|</code>는 비트 OR가 아니다.</strong> Runnable끼리 이을 때만 조합 연산이다.</li>
+<li><strong>Chain과 Agent는 다르다.</strong> 순서가 고정이면 Chain, 모델이 도구를 고르면 Agent다.</li>
+<li><strong>추론 토큰도 출력 요금이다.</strong> 근거 없는 질문이 오히려 더 비쌌다.</li>
+<li><strong>예상과 다르면 재실행하지 않는다.</strong> 재시도는 과금이다.</li>
+</ul>
+</div>

@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.09] LangChain 기초: 프롬프트, 모델, 파서를 파이프로 잇는다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1209c-Message-세-종류.png",
+      "heading": "2. Message는 세 종류다"
+    },
+    {
+      "file": "1209c-prompt-model-parser-흐름.png",
+      "heading": "3. Runnable과 LCEL: 파이프로 잇는다"
+    },
+    {
+      "file": "1209c-가짜-모델에서-ChatOpenAI로-교체.png",
+      "heading": "4. PART 2: 가짜 모델 자리에 ChatOpenAI를 끼운다"
+    },
+    {
+      "file": "1209c-근거-없음-vs-있음-토큰-비교.png",
+      "heading": "5. 근거를 넣으면 더 정확하고 더 싸다"
+    }
+  ]
+}

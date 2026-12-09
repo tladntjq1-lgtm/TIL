@@ -1,0 +1,19 @@
+{
+  "title": "[2026.12.09] 질의 라우팅 복습: else 분기에서 호출되는 것은 함수가 아니라 검색기",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1209a-질의-유형별-적합한-검색-전략.png",
+      "heading": "2. 질의 유형별 최적 검색 전략 (3번)"
+    },
+    {
+      "file": "1209a-else-분기와-vector_retriever.png",
+      "heading": "3. route_and_retrieve의 else 분기 구조"
+    },
+    {
+      "file": "1209a-5번-오답-함수-이름-vs-검색기-변수.png",
+      "heading": "4. 5번 오답노트: 함수 이름이 아니라 검색기 변수 이름"
+    }
+  ]
+}
