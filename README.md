@@ -63,6 +63,9 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [18. 하이브리드 검색 (pgvector, BM25와 IDF, RRF, 가중치, EnsembleRetriever)](ai-ml/18-hybrid-search-bm25-rrf-and-ensemble-retriever.md)
 - [19. 질의 라우팅, 어휘 불일치, 검색 실패 분석](ai-ml/19-query-routing-and-retrieval-failure-analysis.md)
 - [20. Advanced RAG 1일차 (기본 RAG 기준선, PDF 추출 비교, 해시, 승인 경계)](ai-ml/20-advanced-rag-day1-baseline-and-pdf-preparation.md)
+- [21. 질의 라우팅 복습 (질의 유형 매핑, route_and_retrieve의 else 분기)](ai-ml/21-query-routing-code-and-vector-retriever.md)
+- [22. Advanced RAG Chapter 01 마무리 (개인 스키마 적재, LIVE 질의, 평가, 배포)](ai-ml/22-advanced-rag-chapter01-personal-schema-live-and-deploy.md)
+- [23. LangChain 기초 (Message, Prompt Template, Runnable, LCEL)](ai-ml/23-langchain-messages-prompt-and-lcel.md)
 
 ## 🛠️ Backend (FastAPI)
 
