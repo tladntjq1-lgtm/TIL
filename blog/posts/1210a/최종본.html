@@ -1,0 +1,155 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">전날 글에서는 질의 라우팅 퀴즈를 복습했다. 오늘은 이어서 BM25와 벡터 검색이 갈리는 질문을 다루는 퀴즈 5문항을 풀었다. 이름은 어휘 불일치, 그리고 그 결과를 LLM으로 분석하는 검색 실패 분석까지 한 번에 나왔다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이날 퀴즈는 5문항이었다. <strong>1·2·4번은 정답 표시를 받았고 3번을 틀렸다.</strong> 5번(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 원인 분석</code>)은 붙여넣은 결과에 정오 표시가 없어서 채점 결과를 직접 본 것은 아니다. 정답 표기는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 분석</code>이었다. 퀴즈에 날짜 표시가 없어서 학습일은 이 날짜로 적었다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>BM25는 글자가 같아야 찾고, 벡터 검색은 뜻이 같으면 찾는다.</strong> 뜻은 같은데 표기가 다르면 BM25가 놓치는데, 이 현상의 이름이 <strong>어휘 불일치</strong>다. 3번에서 이 이름을 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">환각</code>이라고 적어서 틀렸다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. BM25가 문서를 못 찾는 이유 (1번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1210a/1210a-%EB%82%AE%EC%97%90-%EB%A8%B9%EB%8A%94-%EB%B0%A5%EA%B0%92%EA%B3%BC-%EC%A0%90%EC%8B%AC-%EC%8B%9D%EA%B6%8C-%EA%B0%80%EA%B2%A9.png" alt="BM25가 문서를 못 찾는 이유 (1번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">BM25가 문서를 못 찾는 이유 (1번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">'점심 식권 가격 알려줘' 대신 <strong>'낮에 먹는 밥값 얼마예요?'</strong>라고 물으면 BM25가 문서를 못 찾는다. 이유는 <strong>질문에 쓴 단어가 원본 문서의 단어와 형태가 일치하지 않기 때문</strong>이다. 키워드 검색은 같은 단어가 나오는 빈도를 기반으로 작동해서, 뜻이 같아도 표기가 다르면 실패한다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">다른 보기들은 교안에서 언급된 기술적 원인과 관계가 없었다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">틀린 보기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">교안과의 관계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DB 포트 번호가 잘못 연결됨</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">교안에서 언급된 기술적 원인과 무관</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">임베딩 벡터의 차원 수가 너무 높음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무관 (BM25는 임베딩을 쓰지 않는다)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모델 호출 비용 한도 초과</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무관</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 고유 코드는 왜 BM25가 더 안정적인가 (2번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1210a/1210a-%EA%B3%A0%EC%9C%A0-%EC%BD%94%EB%93%9C%EC%99%80-%EC%9E%84%EB%B2%A0%EB%94%A9.png" alt="고유 코드는 왜 BM25가 더 안정적인가 (2번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">고유 코드는 왜 BM25가 더 안정적인가 (2번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">오류 코드 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ERR_902</code> 같은 고유 문자열은 <strong>벡터 임베딩 모델이 미세한 차이를 노이즈로 처리하거나 뭉갤 수 있어서</strong> BM25가 더 안정적이다. 임베딩은 문장 전체의 맥락을 압축하는 과정에서 희귀한 코드의 세부 문자를 보존하지 못하고 <strong>주변 단어의 평균적 의미로 흡수</strong>하는 경향이 있다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>앞선 글들에서 본 이유와 같은 설명이다. 이날 보기에는 GPU 메모리, 한글 변환 불가, 결과 1개 제한 같은 근거 없는 설명이 오답으로 나왔다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 어휘 불일치 (3번, 오답)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1210a/1210a-3%EB%B2%88-%EC%98%A4%EB%8B%B5-%EC%96%B4%ED%9C%98-%EB%B6%88%EC%9D%BC%EC%B9%98-vs-%ED%99%98%EA%B0%81.png" alt="어휘 불일치 (3번, 오답)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">어휘 불일치 (3번, 오답)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">뜻은 같은데 글자 형태가 달라서 키워드 검색이 문서를 누락시키는 현상을 <strong>어휘 불일치(Vocabulary Mismatch)</strong>라고 한다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>내가 쓴 답: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">환각</code></li>
+<li>정답: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">어휘 불일치</code></li>
+</ul>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>틀렸던 이유:</strong> 환각(hallucination)은 <strong>LLM이 없는 사실을 지어내는</strong> 현상이다. 이 문제는 <strong>검색기가 문서를 못 찾는</strong> 현상을 묻는다. 둘은 일어나는 단계가 다르다.</p>
+</blockquote>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;"></th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">어휘 불일치</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">환각</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">어디서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색 단계 (BM25)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">생성 단계 (LLM)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무엇이</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">뜻은 같은데 표기가 달라 문서를 못 찾음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">근거 없는 내용을 사실처럼 말함</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>3번 문제의 핵심 단서는 "키워드 기반 검색 엔진이 문서를 누락시킨다"였다. <strong>누락</strong>은 검색의 실패이고 <strong>생성</strong>의 실패가 아니다.</li>
+<li>전날 글과 그 전 글에서 같은 용어가 나왔는데도 이번에 놓쳤다. 오늘 정답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">어휘 불일치</code>(띄어 씀)다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 실습 결과: 같은 질문, 다른 결과 (4번)</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1210a/1210a-%EC%8B%A0%EC%9E%85-%EC%A7%81%EC%9B%90-%EA%B5%90%EC%9C%A1-BM25-vs-%EB%B2%A1%ED%84%B0.png" alt="실습 결과: 같은 질문, 다른 결과 (4번)" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">실습 결과: 같은 질문, 다른 결과 (4번)</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질의는 <strong>'새로 들어온 신입 직원 교육은 어디서 하나요?'</strong>였다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">검색기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">반환한 문서</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">엉뚱한 '정보보안 규정' 문서</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">어휘 불일치. 질문의 표면적 단어와 비슷한 단어가 있는 문서를 반환</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">벡터 검색</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">'OJT 교육' 문서 (정확)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">'신입 직원'과 '신규 입사자'의 의미적 유사성을 포착</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>두 검색기가 같은 임베딩 모델을 쓰는 것이 아니다. BM25는 임베딩을 쓰지 않으므로 "결과가 항상 같아야 한다"는 보기는 틀렸다.</li>
+<li>벡터 검색이 결과를 반환하지 않는 것도 아니다. 벡터 검색은 거리가 먼 문서라도 상위 k개를 반환한다.</li>
+<li>이 결과는 교안 실습에서 나온 것이고, 내가 직접 다시 돌려 본 것은 아니다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 검색 실패 분석 (5번)</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">검색된 결과를 LLM에 전달해서 <strong>각 검색기가 성공하거나 실패한 원인을 전문 리포트 형식으로</strong> 뽑는 작업을 <strong>검색 실패 분석(Retrieval Failure Analysis)</strong>이라고 한다. 하이브리드 검색이나 가중치 튜닝의 근거로 쓰이고, 교안 3.3절에서 LLM으로 수행됐다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>제출한 답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 원인 분석</code>이었다. 12/8 퀴즈에서는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색분석실패</code>로 순서가 달랐고, 이번에는 "원인"이 더 들어갔다. 용어는 <strong>검색 실패 분석</strong> 그대로 외운다.</li>
+<li>앞서 4번 결과의 이유("BM25가 어휘 불일치로 엉뚱한 문서를 반환했다")를 설명하는 것이 이 작업이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 한 장 요약</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문항</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">핵심</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">뜻은 같고 단어 형태가 다르면 BM25가 못 찾는다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">임베딩은 고유 코드의 세부를 평균 의미로 뭉갠다, BM25가 안정적</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">뜻은 같고 표기가 달라 누락되는 현상 = 어휘 불일치</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><strong>오답</strong> (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">환각</code>)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">BM25는 '정보보안 규정', 벡터는 'OJT 교육'을 찾음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">5</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LLM으로 검색기의 성공/실패 원인을 리포트 = 검색 실패 분석</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정오 표시 없음 (<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">검색 실패 원인 분석</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>검색의 실패(어휘 불일치)와 생성의 실패(환각)는 다른 층이다.</strong> 문제에서 "검색기가 누락"이라는 말이 나오면 검색 쪽 용어다.</li>
+<li><strong>BM25는 임베딩을 쓰지 않는다.</strong> 임베딩 차원이나 임베딩 모델과 관련된 보기는 BM25 실패 원인이 될 수 없다.</li>
+<li><strong>같은 용어가 여러 날 반복해서 나온다.</strong> 한 번 틀린 용어는 정답 표기까지 같이 적어 둔다.</li>
+</ul>
+</div>

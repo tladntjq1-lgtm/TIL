@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.10] Advanced RAG Chapter 02: 스키마를 통과했다고 정답은 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1210b-스키마-검증-A-B-C.png",
+      "heading": "3. 스키마 검증은 형식만 보장한다"
+    },
+    {
+      "file": "1210b-batch-async-stream-지연-측정.png",
+      "heading": "4. 17.4: batch, async, stream 지연 측정"
+    },
+    {
+      "file": "1210b-기존-서비스에-LCEL-연결-흐름.png",
+      "heading": "5. 통합 실습: 기존 서비스에 LCEL 연결"
+    },
+    {
+      "file": "1210b-회귀-결과와-남은-것.png",
+      "heading": "6. 수정 후 회귀와 Preview 배포 확인"
+    }
+  ]
+}
