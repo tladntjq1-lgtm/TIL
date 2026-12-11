@@ -69,6 +69,8 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [24. 어휘 불일치 (BM25 vs 벡터 검색의 결과 차이, 검색 실패 분석)](ai-ml/24-vocabulary-mismatch-bm25-vs-vector-failure-analysis.md)
 - [25. Advanced RAG Chapter 02 (구조화 출력, batch·async·stream, 기존 서비스에 LCEL 연결)](ai-ml/25-advanced-rag-chapter02-lcel-structured-output-batch-and-integration.md)
 - [26. RAG 오류 유형, 증분 갱신, Lost in the Middle](ai-ml/26-rag-failure-types-incremental-indexing-and-lost-in-the-middle.md)
+- [27. Advanced RAG Chapter 03 (1) Document와 Text Splitter (고정 창 vs RCTS, chunk_id)](ai-ml/27-advanced-rag-chapter03-document-and-text-splitter.md)
+- [28. Advanced RAG Chapter 03 (2) Embedding, Vector Store, 적재와 상태 관리](ai-ml/28-advanced-rag-chapter03-embedding-vectorstore-and-ingestion.md)
 
 ## 🛠️ Backend (FastAPI)
 
