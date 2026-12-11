@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.11] RAG 오류 유형 가르기: 환각, 증분 갱신, Lost in the Middle",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1211a-RAG-오류-유형-4가지.png",
+      "heading": "1. 오류 유형 가르기 (1번, 2번)"
+    },
+    {
+      "file": "1211a-증분-갱신-흐름.png",
+      "heading": "2. 증분 갱신 (3번, 오답)"
+    },
+    {
+      "file": "1211a-SQLRecordManager-실행-결과.png",
+      "heading": "3. SQLRecordManager 실행 결과 (4번)"
+    },
+    {
+      "file": "1211a-Lost-in-the-Middle.png",
+      "heading": "4. Lost in the Middle (5번)"
+    }
+  ]
+}
