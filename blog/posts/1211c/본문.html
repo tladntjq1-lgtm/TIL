@@ -1,0 +1,199 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">앞 글에서 Document와 Text Splitter를 다뤘고, 이 글은 같은 날 이어서 배운 Advanced RAG Chapter 03 Part 1의 18.3~18.4와 T2 튜터 시연을 정리한다. 임베딩과 Vector Store에서 점수가 어떻게 나오는지 보고, 문서를 창고에 넣을 때 중복 호출을 막고 판(버전)을 관리하는 순서를 따라갔다. 이번 실습은 <strong>외부 호출 0, 비용 0, 커밋 0</strong>의 로컬 실습이다. 키, 토큰, DB 비밀번호는 넣지 않았고 이 글에도 넣지 않았다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>점수가 높다고 정답 근거는 아니다.</strong> 그리고 적재는 "파일 지문을 본 적 있나, 같은 문서의 활성 판이 있나"를 순서대로 따져서 중복 호출을 막고, 상태(ACTIVE만 검색)로 판 교체를 관리한다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 18.3 Embedding과 Vector Store: 8칸 설문지로 보는 코사인 점수</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 1] 이 줄 아래에 1211c-8차원-임베딩과-코사인-점수.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 10</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">문서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[[1,1,0,0,1,0,0,0]]</code>, 질문 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[1,1,0,0,0,0,0,0]</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">dimension: 8</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 11 store</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">stored: 3</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">memory_only</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 11 search "안전대 실제 수량"</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">FALL-01 <strong>0.8165</strong>, FALL-02 <strong>0.4082</strong>, MGMT-01 없음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 11 search "날씨"</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[]</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 11 직접 계산</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.8165 / 0.4082 / 0.0 → search 점수와 일치</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>차원은 설문지 질문의 개수</strong>와 같다. 8개 단어(안전대, 실제 수량, 필요 수량, 관리 절차, 8개, 10개, 기록, 확인)가 있으면 1, 없으면 0이다. 문서와 질문이 <strong>같은 설문지</strong>를 써야 칸끼리 비교할 수 있다.</li>
+<li>진짜 모델은 질문이 1536개이고 답은 소수다. 이번 8차원은 <strong>학습용 가짜 임베딩</strong>이다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">embed_documents</code>는 여러 개를 받아 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[[...]]</code>를, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">embed_query</code>는 하나를 받아 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[...]</code>를 돌려준다.</li>
+<li>코사인 = 겹치는 칸 수 ÷ (√질문의 1 개수 × √문서의 1 개수). FALL-01은 2 ÷ (√2 × √3) = 0.8165다. 거리 = 1 − 유사도다.</li>
+<li>FALL-01의 chunk_id <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">75cc07…</code>은 STEP 06의 40/8 결과와 같다(lesson18 기본 설정이 40/8이라서).</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 점수가 높다고 정답 근거는 아니다</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">"실제 수량"을 물어도 "안전대"만 겹친 FALL-02(필요 수량)가 2위로 나왔다. 질문을 "안전대 수량"으로 바꾸면 0.577로 동점이 된다(Part 2의 STEP 19에서 다룬다고 한다). 숫자가 높다는 것은 <strong>겹치는 칸이 많다</strong>는 뜻일 뿐, 그 조각이 질문에 답하는 근거라는 보장은 아니다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">k</code>는 <strong>최대 개수</strong>다. 이 실습은 0점과 영벡터를 걸러서 2개와 0개가 나왔지만, 실제 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">match_v2</code>에는 이런 하한이 없다.</li>
+<li>"날씨"를 물으면 겹치는 칸이 없어 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[]</code>가 나온다. MGMT-01도 같은 이유로 결과에서 빠졌다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 18.4 적재 판단 순서: 지문, 활성 판, 저장 결과</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 2] 이 줄 아래에 1211c-적재-판단-순서-흐름도.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">문서를 창고에 넣을 때는 아래 순서로 따진다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">① 파일 지문(sha256)을 본 적 있나?          → DUPLICATE (자르기·임베딩 안 함, 호출 0)
+② 같은 문서 이름표의 ACTIVE 판이 있나?      → VERSION_CHANGE_DEFERRED (보류, 기록도 안 만듦)
+③ 처음 보는 키 → NEW_DOCUMENT / 이전 판이 내려간 키 → NEW_VERSION
+   PROCESSING → 자르기 → 임베딩(문서당 1번) → 저장
+④ 전부 저장 → ACTIVE / 실패 → FAILED
+</code></pre>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 12 1차</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">NEW_DOCUMENT × 6, 조각 6·2·1·2·1·1 = 13, 호출 6</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 12 2차</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DUPLICATE × 6, 호출 <strong>0</strong>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">searchable_chunks: 13</code>, 전체 호출 6</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>임베딩 호출은 조각마다가 아니라 <strong>문서마다 1번</strong>이다(조각을 묶어서 보낸다).</li>
+<li><strong>결과 코드(이번에 무슨 일)와 상태(지금 처지)는 다른 것</strong>이다. DUPLICATE는 이번에 일어난 일이고, REVOKED는 지금 판의 처지다.</li>
+<li>이전 글에서 정리한 증분 갱신(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SQLRecordManager</code>)은 LangChain의 도구이고, 이 글의 파일 지문 기반 적재는 교안의 직접 구현이다. 둘 다 "바뀐 것만 반영해서 호출을 줄인다"는 같은 생각이다. <strong>이 연결은 내 정리이고 교안이 직접 비교한 것은 아니다.</strong></li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 상태별 검색 가능 여부와 STEP 13 판 교체</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 3] 이 줄 아래에 1211c-상태별-검색-가능-여부와-v1-v2-교체.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">상태</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">검색</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PROCESSING, FAILED, REVOKED</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">안 됨</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">ACTIVE</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">됨 (이것만)</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">STEP 13은 같은 문서의 v1을 v2로 바꿔 보는 시나리오다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 13 ① v2 시도</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">VERSION_CHANGE_DEFERRED, doc_id null, 호출 0</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 13 ② v1 내림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">v1 REVOKED</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 13 ③ v2 다시</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">NEW_VERSION, v2 ACTIVE, 2조각, 호출 1</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">STEP 13 ④ v1 다시</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">DUPLICATE, v1 REVOKED 유지, 호출 0</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">["SYN3-RAILING@v2"]</code>만</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>네 단계의 호출 수는 0 / 0 / 1 / 0이다.</li>
+<li>REVOKED 조각은 지우지 않고 검색에서만 뺀다(추적 가능).</li>
+<li>내린 판 파일을 다시 넣어도 ①에서 DUPLICATE가 되므로 되살아나지 않는다.</li>
+<li><strong>한계:</strong> v1을 내리고 v2가 들어오기 전에는 ACTIVE 판이 없다. 판이 섞이는 것은 막지만 <strong>중단 없는 교체는 보장하지 않는다.</strong></li>
+<li>창고는 내용의 선악을 판단하지 않는다. INJECT 문서도 ACTIVE로 들어간다. 그래서 막는 일은 <strong>답변 단계</strong>에서 해야 한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. T2 튜터 시연: 열쇠를 역할별로 나눈다 (읽기만)</h2>
+<p style="color:#dc2626;font-weight:700;">[그림 4] 이 줄 아래에 1211c-튜터-시연-역할-분리.png 를 넣고, 이 빨간 글자 줄은 지우세요</p>
+<p>&nbsp;</p>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">이 절은 <strong>직접 실행한 것이 아니라 튜터님 시연을 읽은 것</strong>이다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>실제 Supabase 확인: 사전 13/13, 사후 22/22, 권한 시험 39/39, 다른 스키마 접근은 42501로 거부됐다.</li>
+<li>D18 3조각 + D13·D05·D12 6·4·4 = <strong>17조각</strong>이었다. 다시 실행하면 모두 DUPLICATE이고 요청은 0, 비용 상한은 약 $0.0005였다.</li>
+<li><strong>역할 분리:</strong> 테이블 주인(로그인 불가) / Indexer(적재 함수만) / Query(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">match_v2</code>만). Vercel에는 Query 열쇠만 둔다. 그래서 열쇠가 새도 쓰기와 삭제가 안 된다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 지금 상태와 남은 일</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">항목</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">상태</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Ch01, Ch02</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">완료</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Ch03 Part1 (STEP 01~13, B1, B2, T1, T2)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">완료</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Ch03 Part2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">대기 (강의안이 나오면)</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>[ ] Ch03 Part2: Retriever, 답변 연결, INJECT 문서 검증(STEP 19~20 등)</li>
+<li>[ ] 개념 정리 남은 정거장: ⑨ 검색, ⑩ 답변 생성, ⑪ 검증, ⑫ UI, ⑬ 테스트·평가·Trace, ⑭ 커밋·PR·배포</li>
+<li>[ ] (선택) chapter02 Vercel 루트를 튜터님께 확인, B2 사용량을 OpenAI 콘솔에서 확인해 기록</li>
+</ul>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">계속 지키는 규칙</h3>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>키, 토큰, DB 비밀번호는 채팅·스크린샷·커밋에 넣지 않는다. 값은 SET/MISSING으로만 확인한다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.env</code>는 Git에 안 올리고 PDF는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">C:\temp</code>에만 둔다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git add .</code> 금지, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git reset --hard</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">git stash</code>, force 금지.</li>
+<li>LIVE와 Trace는 명시적 승인 후에만 쓰고, 자동 재시도와 대체 모델은 없다. 쉴 때는 서버를 MOCK으로 둔다.</li>
+<li>공용 프로젝트에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">schema.sql</code>을 실행하지 않는다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 헷갈렸던 점</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>상태와 결과 코드는 다르다.</strong> DUPLICATE는 이번에 일어난 일이고, REVOKED는 지금 판의 처지다.</li>
+<li><strong>임베딩은 조각마다가 아니라 문서마다 한 번 호출한다.</strong></li>
+<li><strong>판을 내려도 파일을 지우지 않는다.</strong> 검색에서만 뺀다.</li>
+<li><strong>창고는 내용을 판단하지 않는다.</strong> 위험한 문장도 ACTIVE로 들어가므로 답변 단계에서 막아야 한다.</li>
+</ul>
+</div>

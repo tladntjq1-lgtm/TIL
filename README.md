@@ -105,7 +105,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 
 ## ✍️ 블로그 글 모음
 
-- [티스토리에 올린 글 56편 (그림 포함)](blog/README.md)
+- [티스토리에 올린 글 58편 (그림 포함)](blog/README.md)
 
 ## 🤖 AI와 함께 공부하기
 

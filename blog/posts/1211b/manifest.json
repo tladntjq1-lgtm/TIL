@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.11] Advanced RAG Chapter 03 (1): Document와 Text Splitter, 같은 PDF도 자르는 법에 따라 달라진다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1211b-적재-길과-질문-길-Chapter-위치.png",
+      "heading": "1. 큰 그림: 지금까지와 Chapter 03"
+    },
+    {
+      "file": "1211b-Document-본문과-출처-쪽마다-한-장.png",
+      "heading": "2. 18.1 Document: 본문과 출처를 한 묶음으로"
+    },
+    {
+      "file": "1211b-pypdf-pypdfium2-한글-비율.png",
+      "heading": "3. B1 PDF 파서 비교: 글자 수는 같아도 한글 비율이 다르다"
+    },
+    {
+      "file": "1211b-고정-창-RCTS-HARNESS-상한별-조각-길이.png",
+      "heading": "5. 18.2 Text Splitter: 같은 쪽도 자르는 법에 따라 달라진다"
+    }
+  ]
+}
