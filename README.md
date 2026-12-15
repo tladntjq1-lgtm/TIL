@@ -71,6 +71,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [26. RAG 오류 유형, 증분 갱신, Lost in the Middle](ai-ml/26-rag-failure-types-incremental-indexing-and-lost-in-the-middle.md)
 - [27. Advanced RAG Chapter 03 (1) Document와 Text Splitter (고정 창 vs RCTS, chunk_id)](ai-ml/27-advanced-rag-chapter03-document-and-text-splitter.md)
 - [28. Advanced RAG Chapter 03 (2) Embedding, Vector Store, 적재와 상태 관리](ai-ml/28-advanced-rag-chapter03-embedding-vectorstore-and-ingestion.md)
+- [29. SS01 Deep Agents 특강 STEP 00 개발 환경 구축 (pgvector, .env, LangSmith 403, 한글 로케일)](ai-ml/29-ss01-deep-agents-environment-setup.md)
 
 ## 🛠️ Backend (FastAPI)
 
