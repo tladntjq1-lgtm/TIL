@@ -1,0 +1,23 @@
+{
+  "title": "[2026.12.14] SS01 Deep Agents 환경 구축: 4대 PASS까지 막힌 곳 세 군데",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1214-STEP별-흐름과-4대-PASS.png",
+      "heading": "1. 한눈에 보기: STEP 01~10과 4대 PASS"
+    },
+    {
+      "file": "1214-vector-확장이-postgres-DB에-켜진-문제.png",
+      "heading": "7. 막힌 곳 ①: vector 확장이 postgres DB에 켜져 있었다"
+    },
+    {
+      "file": "1214-init-db가-준비하는-DB-두-개와-한글-로케일.png",
+      "heading": "8. 막힌 곳 ②: init-db가 두 번째 DB를 자동 생성하지 못했다"
+    },
+    {
+      "file": "1214-LangSmith-401과-403-APAC-엔드포인트.png",
+      "heading": "9. 막힌 곳 ③: LangSmith 403, 계정은 APAC 지역이었다"
+    }
+  ]
+}
