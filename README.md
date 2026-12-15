@@ -104,10 +104,11 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [Brother RAG Agent 프로젝트 2~4일차 (인수인계 문서, 응답 규격 검증, 첫 공식 제출)](projects/brother-rag-agent-02-handoff-and-first-submission.md)
 - [Brother RAG Agent 프로젝트 5일차 (지표 자동화, 캐시 키, 클라우드 배포)](projects/brother-rag-agent-03-metrics-cache-and-cloud.md)
 - [Brother RAG Agent 프로젝트 6일차 (유료 Vercel 자동 배포, 대시보드)](projects/brother-rag-agent-04-vercel-auto-deploy-and-dashboard.md)
+- [LH 청년 임대 공고 알림 비서 2일차 (승인 대기 저장, 게스트 분리, 벡터 거리, AWS Lightsail 배포)](projects/lh-housing-agent-01-approval-checkpoint-and-lightsail-deploy.md)
 
 ## ✍️ 블로그 글 모음
 
-- [티스토리에 올린 글 59편 (그림 포함)](blog/README.md)
+- [티스토리에 올린 글 60편 (그림 포함)](blog/README.md)
 
 ## 🤖 AI와 함께 공부하기
 

@@ -1,0 +1,11 @@
+{
+  "title": "[2026.12.15] SS01 STAGE 1: PDF에서 검색 근거까지, 유사도 1등이 정답은 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {"file": "1215-PDF에서-검색-근거까지-여섯-단계.png", "heading": "1. 한눈에 보기: S1-1~S1-6 여섯 단계"},
+    {"file": "1215-D05-쪽별-글자-수와-청크.png", "heading": "4. S1-3 청킹과 메타데이터 (TODO 1-2)"},
+    {"file": "1215-content-hash로-다시-실행하면-비용-0.png", "heading": "6. S1-5 pgvector 저장과 Live 색인 (TODO 1-4)"},
+    {"file": "1215-Live-검색-순위와-직접-근거.png", "heading": "8. Live 검색 결과 읽기: 직접 근거는 2위와 5위였다"}
+  ]
+}
