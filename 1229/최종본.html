@@ -1,0 +1,172 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">SS01 특강의 LangGraph Query Graph 퀴즈 5문항을 풀었다. 3문항을 맞히고 2문항을 틀렸다. 틀린 문제는 <strong>State Reducer(1번)</strong>와 <strong>Citation Guard의 상태값(4번)</strong>이다. 이 글은 문항 순서대로 정답과 이유를 정리하고, 왜 틀렸는지를 남긴다. 비밀번호와 API 키는 이 글에 적지 않았다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>LangGraph State의 필드는 기본이 "덮어쓰기"이고, 누적하려면 그 필드에 Reducer를 따로 지정해야 한다.</strong> 그리고 직접 실행과 그래프 실행이 18/18 일치했다는 것은 "정확도가 올랐다"가 아니라 <strong>"옮기면서 회귀가 생기지 않았다"</strong>는 뜻이다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 채점 결과 한눈에 보기</h2>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">번호</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">주제</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">내 답</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">정답</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">State Reducer</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value</code>도 리스트로 누적</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value: "B"</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">events: ["A", "B"]</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">compile과 실행</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">고정 Edge에서 retrieve 실패</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">뒷 Node 호출, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SKIPPED</code> 기록</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">같음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Citation Guard 상태값</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">REJECTED</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">오답</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">5</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">동등성 18/18의 의미</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">회귀 없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">회귀 없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">정답</td>
+</tr>
+</tbody>
+</table>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 1번 State Reducer: 지정한 필드만 누적된다</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1229/1229-Reducer%EB%8A%94-%EC%A7%80%EC%A0%95%ED%95%9C-%ED%95%84%EB%93%9C%EB%A7%8C-%EC%8C%93%EB%8A%94%EB%8B%A4.png" alt="1번 State Reducer: 지정한 필드만 누적된다" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">1번 State Reducer: 지정한 필드만 누적된다</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">문제는 이렇다. Node A는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{value: "A", events: ["A"]}</code>를, Node B는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{value: "B", events: ["B"]}</code>를 차례로 반환한다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">events</code>에만 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Annotated[list, operator.add]</code>를 지정했다. 최종 State는?</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python">from typing import Annotated, TypedDict
+import operator
+
+class State(TypedDict):
+    value: str                                   # Reducer 없음: 덮어쓰기
+    events: Annotated[list, operator.add]        # Reducer 있음: 이어 붙이기
+</code></pre>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">필드</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Reducer</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">합쳐지는 방식</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">최종 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">마지막 Node의 값으로 덮어쓰기</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">"B"</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">events</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">operator.add</code></td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">리스트를 이어 붙이기</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">["A", "B"]</code></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>정답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value: "B", events: ["A", "B"]</code>다.</li>
+<li>나는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value</code>까지 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">["A", "B"]</code>로 쌓인다고 답했다. Reducer가 State 전체에 적용된다고 착각한 것이다.</li>
+<li>Reducer는 <strong>지정한 필드에만</strong> 적용된다. 지정하지 않은 필드는 기본 규칙인 덮어쓰기다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">value: "A"</code>가 남는다는 보기는 덮어쓰기 규칙에 어긋나고, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">events: ["B"]</code>만 남는다는 보기는 Reducer 지정 효과를 무시한 것이다.</li>
+<li>기억할 것: <strong>누적이 필요한 필드에만 Reducer를 단다.</strong></li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 2번 compile은 검사, 실행은 invoke</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">builder.compile()</code>은 그래프 설계도를 검사해 <strong>실행 가능한 그래프</strong>를 만든다. 검색이나 모델은 호출하지 않는다.</li>
+<li><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke</code>가 입력 State를 받아 Node들을 <strong>실제로 실행</strong>한다.</li>
+<li>빈 질문 같은 잘못된 입력은 타입 검사가 실행 중에 강제되지 않는다. 그래서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">invoke</code> 전에 따로 막아야 한다.</li>
+</ul>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python">graph = builder.compile()      # 설계도 검사만
+result = graph.invoke(state)   # 여기서 실제 실행
+</code></pre>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 3번 고정 Edge에서 retrieve가 실패하면</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1229/1229-%EA%B3%A0%EC%A0%95-%EC%A7%81%EC%84%A0-%EA%B7%B8%EB%9E%98%ED%94%84%EC%99%80-%EC%83%81%ED%83%9C%EA%B0%92.png" alt="3번 고정 Edge에서 retrieve가 실패하면" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">3번 고정 Edge에서 retrieve가 실패하면</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">그래프는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">START → retrieve → generate → validate → END</code>로 이어지는 고정 직선이다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>retrieve가 실패해도 <strong>generate와 validate는 그대로 호출된다.</strong></li>
+<li>뒤 Node들은 앞 단계의 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">status</code>를 확인하고, 실제 작업은 하지 않은 채 trace에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SKIPPED</code>만 남긴다.</li>
+<li>이 Query Graph에는 <strong>조건부 Edge가 없어서</strong> 건너뛰며 이동하지 않는다. "곧바로 END로 간다"는 보기는 틀리다.</li>
+<li>예외로 즉시 중단되지도 않는다. <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ERROR</code> 결과를 반환하고 trace가 남는다.</li>
+<li>근거 없이 답을 만들어 validate가 통과시키는 일도 없다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 4번 Citation Guard: 가짜 인용은 REJECTED</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">문제는 이렇다. 인용에 존재하지 않는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">FAKE-99</code>를 끼워 넣었더니 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">retrieve:OK</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">generate:OK</code>였다. 마지막 validate Node에 기록되는 <strong>상태값</strong>은 무엇인가?</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>정답은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">REJECTED</code>다.</li>
+<li>나는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">validate</code>라고 답했다. 질문이 묻는 "상태값" 대신 Node 이름을 적은 것이다.</li>
+<li>validate는 인용이 <strong>선택한 근거 안에 있는지</strong> 규칙으로 검사한다. 허용되지 않은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">FAKE-99</code>가 있으면 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">REJECTED</code>다.</li>
+<li>일부만 고치지 않고 답 전체를 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ABSTAINED(CITATION_NOT_ALLOWED)</code>로 보류하며, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">sources</code>는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">[]</code>로 비운다.</li>
+<li>이 검사는 사실 여부나 안전 전문 판단이 아니다. <strong>인용 범위와 값이 존재하는지</strong>만 보는 규칙 검사다.</li>
+<li>기억할 것: 무엇을 "기록하나"를 물으면 Node 이름이 아니라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">OK</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">REJECTED</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SKIPPED</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ERROR</code> 같은 <strong>상태 이름</strong>으로 답한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 5번 동등성 18/18이 말해 주는 것</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/1229/1229-%EB%8F%99%EB%93%B1%EC%84%B1-18-18%EC%9D%98-%EC%9D%98%EB%AF%B8.png" alt="5번 동등성 18/18이 말해 주는 것" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">5번 동등성 18/18이 말해 주는 것</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질문 6개에 k(1~3)를 곱해 총 18건을 돌렸더니 직접 실행과 LangGraph 실행의 결과가 18/18 일치했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">보기</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">맞나</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">옮기는 과정에서 결과가 깨지지 않았다 (회귀 없음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">맞음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">동등성 일치의 의미</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">답변 정확도가 향상됐다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">틀림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">같다는 것이지 좋아졌다는 뜻이 아니다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">응답 시간이 동일하다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">틀림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실습 중앙값이 직접 0.016ms, 그래프 0.539ms로 다르다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실패 처리 방식이 같다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">틀림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">직접 실행은 예외를 발생시키고, 그래프는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ERROR</code> 결과를 반환한다</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>한 줄로 줄이면 <strong>동등성 검증은 회귀 테스트</strong>다. 개선이 아니라 "안 깨졌다"를 확인한다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 오늘 틀린 곳 정리</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>Reducer는 필드 단위다. 지정하지 않은 필드는 마지막 값으로 덮어쓴다.</li>
+<li>compile은 검사, invoke가 실행이다.</li>
+<li>조건부 Edge가 없으면 실패해도 뒤 Node가 호출되고 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SKIPPED</code>가 남는다.</li>
+<li>상태값을 묻는 문제에서는 Node 이름이 아니라 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">REJECTED</code> 같은 상태 이름으로 답한다.</li>
+<li>일치율은 정확도가 아니라 회귀 여부를 보여 준다.</li>
+</ol>
+</div>
