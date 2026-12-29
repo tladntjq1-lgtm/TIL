@@ -1,0 +1,314 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">킥오프 다음 날인 12/15에 PR을 20개 넘게 합치며 서비스의 뼈대를 모두 이어 붙였다. 수기로 정리한 공고 1건으로 <strong>판정 → 승인 → 모의 발송함</strong>까지 도는 "얇은 전체 흐름"을 만들고, LH API에서 PDF를 받아 <strong>청크 → pgvector</strong>로 넣는 적재와 원문 인용 검색을 붙이고, 검색 품질 기준선을 잰 뒤 <strong>AWS Lightsail에 공개 배포</strong>까지 했다. 이 글은 그날의 흐름을 단계별로 정리한다. 키와 접속 주소, 팀원 이름은 적지 않았다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>먼저 끝까지 도는 얇은 흐름을 만들고, 그 위에서 검색과 판정을 하나씩 두껍게 한다.</strong> 그리고 "무엇이 더 좋은가"는 감이 아니라 같은 질문 세트로 재서 정했다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 하루 흐름: 약속을 먼저 확정하고 그 위에 쌓았다</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1215/LH1215-%EA%B3%B5%EA%B3%A0-PDF%EC%97%90%EC%84%9C-%EC%8A%B9%EC%9D%B8%EA%B9%8C%EC%A7%80-%ED%95%98%EB%A3%A8-%ED%9D%90%EB%A6%84.png" alt="하루 흐름: 약속을 먼저 확정하고 그 위에 쌓았다" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">하루 흐름: 약속을 먼저 확정하고 그 위에 쌓았다</figcaption></figure>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">순서</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">한 일</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">핵심</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공통 약속 확정</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공고 이벤트, 프로필, 판정, 그래프 상태, SSE 이벤트 형식을 한 문서로 고정</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">2</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PDF 표 추출 도구 비교</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PyMuPDF로 결정</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">얇은 전체 흐름</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">수기 공고 1건 → 판정 → 승인 → 발송함, API(SSE)와 화면 1장</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">적재 파이프라인</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LH API → 첨부 PDF → 청크 → pgvector</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">5</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색과 원문 인용</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector 검색 도구, 쪽수가 붙은 첫 답변</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">6</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">서브에이전트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공고 조사, 자격 판정 (Deep Agents)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">7</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">시나리오 보강</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">중복(S02), 근거 부족(S04), 열린 공고 전체 판정</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">8</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색 실험 1</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기준선, hybrid, 섹션 필터, rerank 비교</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">9</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">게스트 분리와 재시작 시험</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">체크포인트를 DB에 저장</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">10</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">배포</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Hugging Face에서 AWS Lightsail로 변경, GitHub Actions로 이미지 올리기</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>공통 약속은 서울 청년 매입임대 공고의 자격 조건(3~4쪽)과 LH API의 실제 응답 필드에 맞췄다. 체크포인트 스레드는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">사용자:공고번호</code>로 정했다.</li>
+<li>정정공고는 LH가 다른 공고 번호로 올린다. 그래서 <strong>공고명으로 원 공고에 묶어 같은 공고 번호의 다음 버전</strong>으로 저장하기로 했다. 그래야 "이전 승인을 무효화하고 다시 판단"하는 시나리오(S03)가 된다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. PDF에서 숫자를 잃지 않는 도구 고르기</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">판정의 근거는 공고문 표(소득·자산 기준)에 있어서, 표가 정확히 뽑혀야 한다. 표 3개로 도구를 비교했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">도구</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문제</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PyMuPDF</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">13/15</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">숫자는 정확. 놓친 2개는 병합 셀("대학생계층청년계층")이 한 칸에 붙은 것</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pdfplumber</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">13/15</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PyMuPDF와 같은 결과</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pymupdf4llm</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">15/15</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">열이 어긋나고 숫자가 깨짐 (13.8602가 3.8602가 됨)</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>점수만 보면 pymupdf4llm이 가장 높았지만 <strong>숫자가 틀리면 판정이 틀린다.</strong> 그래서 점수가 낮아도 숫자가 정확한 PyMuPDF를 골랐다. 본문 읽는 순서도 PyMuPDF가 더 자연스러웠다.</li>
+<li>병합 셀은 후처리로 채우고, 판정에 쓰는 예제 공고의 기준표는 사람이 만든 정답표와 비교하기로 했다. 매입임대의 주택별 보증금과 월세는 PDF가 아니라 첨부 엑셀(공급주택목록)에서 읽는다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 얇은 전체 흐름에서 적재와 검색까지</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">처음에는 <strong>판정 규칙을 사람이 정리해 둔 수기 공고 1건</strong>으로 흐름만 먼저 끝까지 돌렸다. 그다음 한 곳씩 자동으로 바꿨다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">처음</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">12/15 저녁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공고 입력</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">수기 정리 1건</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LH API에서 첨부 PDF까지 받아 청크로 저장</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">검색</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">pgvector 검색 도구, 청크 안에서 규칙의 원문 문장을 찾아 쪽수를 인용</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">판정 규칙</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">사람이 정리</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공고 조사 서브에이전트가 공고문에서 규칙을 뽑아 사용 (원문 인용이 붙음)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">중복</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">내용 해시(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">content_hash</code>)로 판별, 승인 대기 중인 중복도 잡음 (S02)</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">근거 부족</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">섹션 제한을 풀고 다시 찾기, 그래도 없으면 HOLD (S04)</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>서브에이전트는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">notice-research</code>(공고 조사)와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">eligibility-judge</code>(자격 판정)로 나눴다. 중간 결과는 파일로 남겨 사람이 확인할 수 있다.</li>
+<li>판정은 모델이 숫자를 비교하지 않는다. 숫자 비교는 코드가 하고, 모델은 설명을 맡는다. 이 선택이 뒤의 실험 2에서 수치로 확인된다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 사람의 승인을 기다리는 그래프: 멈춘 상태를 DB에 저장</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1215/LH1215-%EC%8A%B9%EC%9D%B8-%EB%8C%80%EA%B8%B0%EB%8A%94-DB%EC%97%90-%EC%A0%80%EC%9E%A5.png" alt="사람의 승인을 기다리는 그래프: 멈춘 상태를 DB에 저장" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">사람의 승인을 기다리는 그래프: 멈춘 상태를 DB에 저장</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">판정이 ACTION이면 바로 일정을 만들지 않고 사람에게 묻는다. LangGraph에서는 노드 안에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">interrupt()</code>를 부르면 그래프가 멈추고, 그때까지의 상태가 <strong>체크포인터</strong>에 저장된다. 같은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">thread_id</code>로 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Command(resume=...)</code>를 부르면 멈춘 곳부터 이어진다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">판정 ACTION → interrupt (상태 저장, 멈춤) → 몇 분이든 몇 시간이든 → resume(&quot;approved&quot;) → 일정 파일 생성
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>체크포인터가 메모리면 서버가 재시작될 때 <strong>승인 대기가 사라진다.</strong> 그래서 "서버를 껐다 켜도 승인이 이어지는지"를 시험으로 만들었다. SQLite 파일에 저장하고, 연결을 닫고 그래프를 새로 만든 뒤 승인하면 발송함에 1건이 쌓이는지 본다.</li>
+<li>배포에서는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">PostgresSaver</code>로 바꿨다. 환경변수로 연결 주소가 있으면 Postgres, 없으면 로컬 SQLite를 쓴다.</li>
+<li>서버리스 Postgres(Neon)의 pooled 주소는 prepared statement를 연결 사이에 유지하지 못해서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">prepare_threshold=None</code>으로 꺼야 한다. 쉬는 동안 끊긴 연결은 풀에서 꺼낼 때 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">check_connection</code>으로 확인한다.</li>
+</ul>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">로그인 없이 사용자 나누기</h3>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">공개 시연 서버라 로그인은 없지만, 두 사람이 같은 가상 프로필을 고르면 서로의 승인 대기를 건드릴 수 있었다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>브라우저가 처음 열릴 때 무작위 게스트 ID를 만들어 저장해 두고, 모든 요청에 헤더로 보낸다.</li>
+<li>서버는 사용자 ID를 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{게스트}~{프로필}</code>로 바꾸고, 스레드 ID는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">{사용자 ID}:{공고번호}</code>가 된다.</li>
+<li>남의 스레드(앞부분이 다른 게스트)는 403, 형식이 이상한 ID는 400으로 막는다.</li>
+<li><strong>체크포인트의 열쇠에 "누구"를 넣으면 저장소를 나누지 않고도 사용자를 나눌 수 있다.</strong></li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 검색 실험 1: 같은 질문 49개로 방법을 비교하기</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1215/LH1215-%EA%B2%80%EC%83%89-%EC%8B%A4%ED%97%98-1-Hit3-%EB%B9%84%EA%B5%90.png" alt="검색 실험 1: 같은 질문 49개로 방법을 비교하기" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">검색 실험 1: 같은 질문 49개로 방법을 비교하기</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">질문 세트(서울 31개, 경기북부 18개 총 49개)를 만들어, 정답 쪽이 상위 3개 안에 들어오는지(Hit@3)를 쟀다. 방법을 하나씩 더했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">방법</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">Hit@3</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">응답시간 중앙값</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">토큰(평균)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">기준선: vector 검색만</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.714 (35/49)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">4.04초</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">461</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">+ hybrid (BM25와 vector를 RRF로 섞음)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.816 (40/49)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3.87초</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">463</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">hybrid + 섹션 필터</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.959 (47/49)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">3.87초</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">444</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">hybrid + rerank</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.918 (45/49)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">17.18초</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">26,328</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">hybrid + rerank + 섹션 필터</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">0.980 (48/49)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">15.58초</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">20,296</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li><strong>섹션 필터가 가장 싸고 크게 올린다.</strong> hybrid에 필터만 켜도 0.959이고 응답시간과 토큰은 기준선과 같다.</li>
+<li><strong>rerank는 조금 더 올리지만 비싸다.</strong> 필터를 켠 상태에서 정답 1개를 더 얻는 대신 응답시간이 약 4배, 토큰이 약 45배가 된다. 검색할 때마다 모델을 한 번 더 부르기 때문이다.</li>
+<li>그래서 판정 검색은 hybrid와 섹션 필터를 기본으로 하고, rerank는 사용자 질문에 한 번만 검색하는 곳에만 쓰자는 안을 냈다.</li>
+<li>틀린 질문을 보니 원인이 갈렸다. "나이 몇 살까지 신청할 수 있어?"는 원문이 "19세 이상 39세 이하"라서 질문 말과 원문 말이 달라 엉뚱한 쪽을 가져왔다(섹션 필터로 풀림). 서식과 부록 쪽이 끼어드는 경우는 rerank로 풀렸다.</li>
+<li>처음에는 사례 근거 15개로만 재서 0.867이 나왔다. 실험 조건을 맞추려고 49개로 다시 쟀더니 기준선이 0.714였다. <strong>측정 세트를 넓히자 기준선이 내려갔다.</strong> 세트가 작으면 방법의 차이가 가려진다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 같은 질문을 세 거리로 재 보기</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">pgvector에는 코사인 거리(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">&lt;=&gt;</code>), L2 거리(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">&lt;-&gt;</code>), 내적의 음수(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">&lt;#&gt;</code>) 세 연산자가 있다. 같은 질문 임베딩으로 세 개를 모두 돌리고, 파이썬으로 직접 계산한 값과 DB 값이 같은지 확인했다.</p>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>OpenAI 임베딩은 길이가 1로 정규화돼 있어서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">L2² = 2 × (1 − cos)</code>가 되고, <strong>세 연산자의 순위가 같다.</strong></li>
+<li>"3순위 소득 기준이 얼마야?"를 물으면 1등이 배점표(4쪽), 2등이 진짜 정답인 소득·자산표(3쪽)였다. <strong>유사도 1등이 정답은 아니다.</strong> 섹션 필터를 주자 3쪽 표가 1등이 됐다.</li>
+<li>그래서 실제 판정은 하이브리드가 아니라 <strong>벡터 + 섹션 필터</strong>로 근거를 찾는다고 정리했다. 발표에서 "하이브리드로 판정한다"고 말하면 틀린 말이 된다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 배포: 무료 후보에서 측정으로 AWS Lightsail까지</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1215/LH1215-%EB%B0%B0%ED%8F%AC%EB%8A%94-%EC%9E%AC-%EB%B3%B4%EA%B3%A0-%EC%A0%95%ED%96%88%EB%8B%A4.png" alt="배포: 무료 후보에서 측정으로 AWS Lightsail까지" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">배포: 무료 후보에서 측정으로 AWS Lightsail까지</figcaption></figure>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">후보</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">결과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Hugging Face Docker Space</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">무료로 생각했는데 Docker Space가 유료로 바뀌어 있었다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">AWS Lightsail 컨테이너</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">신규 계정 크레딧이 있고, HTTPS 주소와 상태 확인을 기본으로 준다. 무료 계정은 시드니 리전만 가능해서 DB(Neon)도 시드니에 새로 만들어 가깝게 둠</td>
+</tr>
+</tbody>
+</table>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">구조는 컨테이너 1개다. 1단계에서 React를 빌드하고, 2단계 파이썬 이미지에 결과물을 복사해 FastAPI가 API와 화면을 함께 낸다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-python"># API 라우트를 모두 등록한 &quot;뒤에&quot; 마운트해야 /api/* 가 화면에 먹히지 않는다
+if (FRONTEND_DIST / &quot;index.html&quot;).exists():
+    app.mount(&quot;/&quot;, StaticFiles(directory=FRONTEND_DIST, html=True), name=&quot;web&quot;)
+</code></pre>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">크기는 감이 아니라 측정으로</h3>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">가만히 있을 때 메모리가 80MB라 Nano(512MB)로 충분해 보였지만 판정할 때 늘 수 있었다. 그래서 <strong>돈을 쓰기 전에 로컬에서 같은 제한을 걸고</strong> 실제 판정을 돌렸다.</p>
+<pre style="background:#0f172a;color:#e5e7eb;padding:16px;border-radius:8px;overflow-x:auto;margin:0 0 20px;font-size:14px;line-height:1.6;"><code class="language-text">docker run --memory 512m --memory-swap 512m ...   # Nano와 같은 메모리 제한
+# 판정 3번 + 승인 1번 동안 docker stats로 0.5초마다 기록
+</code></pre>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>결과는 대기 80MiB, 최고 173MiB, 메모리 부족 종료 없음이었다. CPU는 두 크기 모두 0.25 vCPU라 속도 차이도 없어서 Nano(월 7달러)로 정했다.</li>
+</ul>
+<h3 style="font-size:19px;font-weight:700;color:#1f2937;margin:32px 0 12px;">배포에서 막힌 곳</h3>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">막힘</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">원인</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미지 올리기가 계속 시간 초과</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미지 940MB, 내 PC 업로드가 약 1Mbps라 40분 이상</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">GitHub Actions에서 빌드해 올림. 1분 반에 끝남</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">GitHub에 AWS 키를 넣어야 함</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">워크플로가 Lightsail에 올리려면 필요</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">허용 범위를 Lightsail로만 제한한 IAM 사용자를 따로 만들고, 키를 화면에 띄우지 않고 넣음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">터미널에서 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">aws</code>를 못 찾음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">설치 전에 연 터미널이 옛 PATH를 물려받음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">스크립트가 흔한 설치 위치를 스스로 PATH에 추가</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">숨김 입력에 붙여넣기가 안 됨</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">터미널의 숨김 입력은 붙여넣기 단축키를 못 받음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">빈 Enter면 클립보드를 읽게 함. 값은 화면에 안 찍음</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">일정 파일 시각이 9시간 어긋남</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">컨테이너 기본 시간대가 UTC</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미지에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">tzdata</code>와 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">TZ=Asia/Seoul</code> 추가</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">문서의 서비스 생성 명령이 오류</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">create-container-services</code>라는 명령은 없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">create-container-service</code>. 조회는 복수형, 생성과 삭제는 단수형</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>비밀값은 사람만 다루도록 했다. 스크립트는 값을 받아 쓰기만 하고 화면, 로그, 기록에 남기지 않는다.</li>
+<li>공개 주소에서 확인한 것: 상태 확인이 ok, 판정 진행 단계(SSE)가 로드밸런서를 지나도 끊기지 않음(약 18초), 승인 뒤 일정 파일 생성, 다른 게스트가 남의 판정을 보려 하면 403.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 정리</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>얇은 흐름을 먼저 끝까지 돌리고, 단계마다 자동으로 바꾸며 두껍게 했다.</li>
+<li>도구를 고를 때 점수보다 <strong>숫자가 정확한지</strong>를 봤다.</li>
+<li>사람의 승인이 필요한 에이전트는 <strong>멈춘 상태를 어디에 저장하느냐</strong>가 설계의 핵심이다. 메모리에서 SQLite, Postgres로 갈수록 재시작과 여러 사용자에 강해진다.</li>
+<li>검색은 섹션 필터가 가장 싸고 효과가 컸고, rerank는 비용이 컸다.</li>
+<li>서버 크기와 배포 방식은 재 보고 정한다. 남은 일은 공개 주소를 알리기 전에 요청 횟수와 토큰 제한을 거는 것이다.</li>
+</ol>
+</div>
