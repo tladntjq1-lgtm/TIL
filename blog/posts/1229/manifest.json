@@ -1,0 +1,10 @@
+{
+  "title": "[2026.12.29] SS01 LangGraph 퀴즈: Reducer가 없으면 덮어쓴다, 일치율은 정확도가 아니다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {"file": "1229-Reducer는-지정한-필드만-쌓는다.png", "heading": "2. 1번 State Reducer: 지정한 필드만 누적된다"},
+    {"file": "1229-고정-직선-그래프와-상태값.png", "heading": "4. 3번 고정 Edge에서 retrieve가 실패하면"},
+    {"file": "1229-동등성-18-18의-의미.png", "heading": "6. 5번 동등성 18/18이 말해 주는 것"}
+  ]
+}
