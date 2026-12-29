@@ -73,6 +73,7 @@ Python 기초부터 SQL/PostgreSQL, Pandas 데이터 분석, Git/GitHub 협업, 
 - [28. Advanced RAG Chapter 03 (2) Embedding, Vector Store, 적재와 상태 관리](ai-ml/28-advanced-rag-chapter03-embedding-vectorstore-and-ingestion.md)
 - [29. SS01 Deep Agents 특강 STEP 00 개발 환경 구축 (pgvector, .env, LangSmith 403, 한글 로케일)](ai-ml/29-ss01-deep-agents-environment-setup.md)
 - [30. SS01 STAGE 1 PDF에서 검색 근거까지 (로딩, 청크, 임베딩, pgvector, 유사도 검색)](ai-ml/30-ss01-stage1-pdf-to-retrieval-evidence.md)
+- [31. SS01 LangGraph 퀴즈 (State Reducer, compile/invoke, 고정 Edge, Citation Guard, 동등성 검증)](ai-ml/31-ss01-langgraph-state-reducer-and-query-graph-quiz.md)
 
 ## 🛠️ Backend (FastAPI)
 
