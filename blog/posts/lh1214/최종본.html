@@ -1,0 +1,222 @@
+<div style="max-width:760px;margin:0 auto;font-family:'Malgun Gothic',sans-serif;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">부트캠프 프로젝트(4) "Advanced RAG 기반 Personal AI Agent 서비스"로 2인 팀을 꾸려 <strong>LH 청년 임대 공고 알림 비서</strong>를 만들기로 했다. 공모전(2026 LangChain Personal Agent Hackathon) 제출이 12/21 20:00, 발표가 12/24 15:00이라 개발 기간이 짧다. 그래서 첫날인 12/14는 기능 코드를 거의 쓰지 않고, <strong>역할, 협업 규칙, 자동 검사(CI), 예제 데이터, API 키</strong>를 먼저 준비했다. 나는 PM, 발표, 데이터·판정을 맡았다. 이 글은 그날 정한 것과 막힌 곳을 정리한다. 팀원은 이름 없이 "팀원"으로 쓰고, 키와 비밀값은 적지 않았다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">오늘의 한 줄 정리</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;"><strong>기간이 짧은 2인 프로젝트일수록 첫날에 "누가 무엇을 맡고, 어떻게 합치고, 무엇이 자동으로 막아 주는지"를 정해 두면 뒤에서 시간을 아낀다.</strong> 리뷰 대신 셀프 검증으로 가기로 했기 때문에, 사람이 아닌 CI가 그 빈자리를 메워야 했다.</p>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">1. 서비스 한 문장과 판정 세 가지</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1214/LH%ED%82%A5%EC%98%A4%ED%94%84-%ED%8C%90%EC%A0%95-%EC%84%B8-%EA%B0%80%EC%A7%80.png" alt="서비스 한 문장과 판정 세 가지" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">서비스 한 문장과 판정 세 가지</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">주제는 이 한 문장으로 확정했다.</p>
+<blockquote style="margin:0 0 16px;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;color:#1f2937;">
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">사회초년생에게 LH 청년 임대 공고가 새로 뜨거나 정정되면, 공고문 원문과 이전 버전, 내 조건(소득, 자산, 무주택, 거주지)과 신청 이력을 확인해 근거 조항을 인용한 자격 판정, 준비 서류 체크리스트, 접수 일정을 준비한다. 단, 자격이 안 되거나, 이미 신청했거나, 정정 내용이 내 조건과 무관하면 멈춘다.</p>
+</blockquote>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">검색해서 보여 주는 서비스가 아니라 <strong>새 공고나 정정공고에 반응하는 서비스</strong>이고, 결과는 세 가지다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">판정</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">뜻</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">서비스 동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">ACTION</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">자격이 되고 새로 할 일이 있다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">자격 판정, 서류 체크리스트, 일정(.ics) 초안을 만들고 승인을 기다린다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">SILENT</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이미 처리했거나 내 조건과 무관하다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">아무것도 보내지 않는다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">HOLD</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">근거가 부족하다</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">추측하지 않고 부족한 정보를 적어 보류한다</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>"멈추는 것"이 기능이다. 알림이 많을수록 좋은 서비스가 아니라, 필요 없을 때 조용한 서비스를 목표로 했다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">2. 역할 분담: 일의 몰리는 시기가 겹치지 않게</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1214/LH%ED%82%A5%EC%98%A4%ED%94%84-%EC%97%AD%ED%95%A0-%EB%B6%84%EB%8B%B4.png" alt="역할 분담: 일의 몰리는 시기가 겹치지 않게" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">역할 분담: 일의 몰리는 시기가 겹치지 않게</figcaption></figure>
+
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">구분</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">나 (PM, 발표, 데이터·판정)</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">팀원 (흐름·서비스)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공통 인프라</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">얇은 전체 흐름, 공고 수집·적재, 검색 도구, 요청 횟수와 토큰 제한</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">LangGraph 상태·분기·체크포인트, FastAPI와 SSE, React 화면, 배포</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">담당 시나리오</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">S01 정상, S02 중복, S04 근거 부족, S05 개인화</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">S03 정정, S06 승인, S07 거절</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">Deep Agents</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">공고 조사, 자격 판정 서브에이전트</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">조정자, 일정·서류 정리 서브에이전트</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">개선 실험</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실험 1: 검색 품질</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">실험 2: 판정 정확도</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>발제문서가 "각 팀원이 시나리오를 맡아 검색 도구, 그래프 분기, 에이전트 작업, 평가 사례를 직접 구현"하라고 요구해서, 기술별로만 쪼개지 않고 <strong>각자 공통 인프라 하나와 시나리오 묶음을 함께</strong> 맡았다.</li>
+<li>내가 PM까지 맡은 이유는 바쁜 시기가 다르기 때문이다. 팀원은 그래프, API, 화면, 배포, 시나리오 3개로 일의 가짓수가 가장 많다. 나는 가짓수가 적은 대신 초반(12/15~16)에 몰리고, PM과 발표 일은 후반(12/21~24)에 몰린다.</li>
+<li>발표에서 가장 많이 받을 질문이 "판정이 맞는지 어떻게 아나", "근거는 어디서 오나"라서, 검색·판정과 실험 수치를 직접 만든 사람이 발표를 맡는 게 낫다고 봤다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">3. 협업 규칙: 이슈에서 시작해 CI를 통과해야 합친다</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">규칙이 일을 막으면 회의에서 바로 고치기로 하고, 아래 흐름을 정했다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">단계</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">규칙</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이슈</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">모든 작업은 이슈에서 시작한다. 하루 안에 끝낼 크기로 쪼갠다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">브랜치</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">&lt;종류&gt;/&lt;이슈번호&gt;-&lt;짧은-설명&gt;</code> (예: <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">feat/12-pdf-ingest</code>). <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">main</code>에는 직접 push하지 않는다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">커밋</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">&lt;종류&gt;: &lt;무엇을 했는지&gt; (#이슈번호)</code>, 한 커밋에 한 가지 변경</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PR</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">본문에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Closes #이슈번호</code>, 일부 작업이면 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Refs #이슈번호</code>. 증거(실행 방법, 수치, 스크린샷)를 적는다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">CI</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">비밀값 검사, 백엔드, 프론트엔드, PR 규칙 검사가 모두 초록이어야 합친다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">합치기</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">셀프 검증 체크리스트를 채운 뒤 올린 사람이 Squash merge</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>하루 흐름도 정했다. 10:00 스탠드업 10분, 17:30 배포 주소에서 5분 시연, 마감 전 PR, 끝나면 작업 일지와 팀 노션 기록이다.</li>
+<li>라벨은 담당(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">owner:A</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">owner:B</code>), 영역(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">area:rag</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">area:graph</code> 등), 시나리오(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">S01</code>~<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">S07</code>), 종류, 우선순위로 나눴고, 마일스톤은 M0 킥오프부터 M5 개선과 발표까지 6단계로 두었다. 이날 이슈 #1~#36을 등록했다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">4. 리뷰 대신 셀프 검증, 그래서 CI가 중요해졌다</h2>
+<figure style="margin:0 0 24px;text-align:center;"><img src="https://raw.githubusercontent.com/tladntjq1-lgtm/TIL/blog-assets/lh1214/LH%ED%82%A5%EC%98%A4%ED%94%84-%ED%95%A9%EC%B9%98%EB%8A%94-%EA%B8%B8%EA%B3%BC-CI.png" alt="리뷰 대신 셀프 검증, 그래서 CI가 중요해졌다" style="max-width:100%;height:auto;border:1px solid #e5e7eb;border-radius:8px;" /><figcaption style="font-size:14px;color:#6b7280;margin-top:8px;">리뷰 대신 셀프 검증, 그래서 CI가 중요해졌다</figcaption></figure>
+
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">둘뿐이라 서로 리뷰를 기다리면 하루가 밀린다. 그래서 <strong>PR을 올린 사람이 스스로 검증하고 직접 합치기</strong>로 결정했다. 공통 약속(데이터 구조, 판정 출력 형식)을 바꾸는 PR만 예외로, 상대 동의를 받는다.</p>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">PR 본문의 셀프 검증 체크리스트는 다섯 줄이다.</p>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>CI 4개가 모두 초록색이다</li>
+<li>공통 약속(<code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">docs/contracts.md</code>)의 데이터 구조와 판정 형식을 지켰다</li>
+<li>해당 시나리오를 직접 실행해 통과를 확인했고, 재현 방법을 적었다</li>
+<li>키, 비밀번호, 실제 개인정보가 들어가지 않았다</li>
+<li>바뀐 내용을 상대가 나중에 읽고 알 수 있게 적었다</li>
+</ol>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">CI는 사람이 놓칠 수 있는 것을 대신 막는다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">검사</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">비밀값 검사 (gitleaks)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">커밋 기록 전체에서 API 키 같은 비밀값을 찾는다. 걸리면 키를 지우는 것으로 끝내지 않고 폐기해 다시 발급한다</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">백엔드 (lint, test)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">ruff check</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">pytest</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">프론트엔드 (lint, build)</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;"><code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">npm run lint</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">npm run build</code>, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">npm test</code></td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PR 규칙 검사</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">제목 형식, 브랜치 이름, <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Closes #이슈번호</code></td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>CI에서는 OpenAI나 LangSmith를 실제로 호출하지 않는다. 시험은 가짜 응답이나 저장해 둔 예제로 만든다.</li>
+<li>main 브랜치 보호 설정은 비공개 무료 저장소라 켤 수 없었다. 그래서 셀프 검증 체크리스트와 CI로 대신하고, 저장소를 공개로 바꿀 때 다시 검토하기로 했다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">5. 키와 모델 사용 규칙</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>API 키는 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.env</code>에만 두고 커밋하지 않는다. 필요한 키 이름은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.env.example</code>에 적는다. 이슈, PR, 슬랙 공개 채널, 노션에도 붙여 넣지 않는다.</li>
+<li>키가 커밋되면 바로 상대에게 알리고 폐기한다. 히스토리에서 지우는 것만으로는 부족하다.</li>
+<li>모델은 용도로 나눴다. 기본 모델, 대량·개발용 저렴한 모델, 비교용 모델을 정하고, 학원 키는 저렴한 모델 전용으로만 쓴다. 상위 모델은 결제 한도를 건 유료 키로 <strong>판정에만</strong> 쓴다. 비교 실험은 실험 3으로 따로 계획했다.</li>
+<li>예제 사용자 프로필은 가짜 데이터로만 만든다. 실제 소득, 주소, 주민번호는 넣지 않는다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">6. 문제와 해결</h2>
+<p style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;">첫날에도 막힌 곳이 네 군데 있었다.</p>
+<table style="border-collapse:collapse;width:100%;margin:0 0 20px;font-size:15px;">
+<thead>
+<tr>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">문제</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">원인</th>
+<th style="border:1px solid #e5e7eb;background:#f3f4f6;padding:8px 12px;text-align:left;">해결</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PR #35에 46MB 예제 PDF가 섞임</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">브랜치를 옮기다 무시되지 않은 파일이 함께 커밋됨</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">커밋에서 빼고 합침. 큰 파일은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">.gitignore</code>와 다운로드 스크립트로 관리</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">PR #37이 실험 3 이슈(#36)까지 닫아 버림</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">준비용 PR에 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Closes #36</code>을 씀</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">이슈를 다시 열고, 일부 작업 PR은 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">Refs #</code>를 쓰는 규칙을 추가</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">목록 API에 청년 매입임대가 안 나옴</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">매입임대는 임대주택(06)이 아니라 주거복지(13) 유형</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">06과 13을 둘 다 조회하고 출처를 <code style="background:#f3f4f6;color:#be123c;padding:2px 6px;border-radius:4px;font-size:0.92em;">SOURCES.md</code>에 기록</td>
+</tr>
+<tr>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">매입임대 보증금과 월세가 PDF에 없음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">주택별 조건은 첨부 엑셀 "주택목록"에 있음</td>
+<td style="border:1px solid #e5e7eb;padding:8px 12px;vertical-align:top;">엑셀도 수집하고, 조건 검색은 엑셀을 읽도록 함</td>
+</tr>
+</tbody>
+</table>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>세 번째와 네 번째는 데이터를 직접 열어 보기 전에는 알 수 없는 것이다. <strong>API 응답과 첨부 파일을 먼저 확인해야</strong> 이후 검색과 판정이 엉뚱한 데이터 위에 쌓이지 않는다.</li>
+<li>첫 번째와 두 번째는 규칙 덕분에 하루 안에 잡혔다. 비밀값 검사는 이런 큰 파일이나 키가 섞여 들어가는 사고를 막으려고 만든 것이다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">7. 데이터 준비와 하루 결과</h2>
+<ul style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>대상 지역은 <strong>서울과 경기</strong>로 정했다.</li>
+<li>공공데이터포털 LH API 4개(공고문 조회, 공고별 공급정보, 임대주택단지, 공고별 상세정보)를 승인받고 키 호출을 확인했다.</li>
+<li>예제 공고는 서울 청년 매입임대(12/16 마감), 서울 행복주택 원본과 정정, 경기북부 청년 매입임대(12/23 마감), 경기 부천 행복주택 원본과 정정으로 모았다. 정정 사례는 시나리오 S03(관련 정정은 재판단, 무관한 정정은 SILENT)에 쓴다.</li>
+<li>이날 진척도는 팀 13%였다. 팀원은 이날 합류해 다음 날부터 개발을 시작했고, 팀 노션 페이지와 사전 환경 구축을 마쳤다.</li>
+</ul>
+<h2 style="font-size:24px;font-weight:700;color:#1f2937;margin:48px 0 16px;padding-bottom:8px;border-bottom:2px solid #2563eb;">8. 정리</h2>
+<ol style="font-size:16px;line-height:1.85;color:#1f2937;margin:0 0 16px;padding-left:24px;">
+<li>첫날은 코드를 거의 쓰지 않았다. 역할, 규칙, CI, 예제 데이터, 키가 있어야 다음 날 바로 만들 수 있다.</li>
+<li>리뷰를 생략하는 대신 체크리스트와 자동 검사로 품질을 지킨다.</li>
+<li>키와 큰 파일은 사람이 조심하는 데 맡기지 않고 CI로 막는다.</li>
+<li>데이터는 가정하지 말고 직접 열어 본다. 이 프로젝트에서는 API 유형 코드와 엑셀 첨부가 그랬다.</li>
+</ol>
+</div>
