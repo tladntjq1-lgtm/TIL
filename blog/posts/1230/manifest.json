@@ -1,0 +1,19 @@
+{
+  "title": "[2026.12.30] SS01 퀴즈: 같은 ID로 다시 저장하면 덮어쓴다, 승인은 지문이 달라지면 낡은 것이다",
+  "tistoryPostId": null,
+  "html": "본문.html",
+  "images": [
+    {
+      "file": "1230-같은-ID는-덮어쓴다-Upsert.png",
+      "heading": "3. 2번 같은 ID로 다시 저장하면: Upsert"
+    },
+    {
+      "file": "1230-Command와-고정-Edge는-둘-다-실행된다.png",
+      "heading": "4. 3번 Command와 고정 Edge가 같이 있으면"
+    },
+    {
+      "file": "1230-지문이-다르면-APPROVAL_STALE.png",
+      "heading": "6. 5번 승인 뒤 지문이 달라졌다: APPROVAL_STALE"
+    }
+  ]
+}
